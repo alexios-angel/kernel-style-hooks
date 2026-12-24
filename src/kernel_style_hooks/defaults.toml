@@ -1,0 +1,348 @@
+# The built-in style, and the reference of what a project can change of it.
+#
+# A project writes the same keys in its own repository: in the table
+# [tool.kernel-style-hooks] of pyproject.toml, or at the top level of a file .kernel-style.toml.
+# A number, a word or true or false replaces the one here. A list or a table adds to the one
+# here, and its entries come first.
+
+# Checks and rules that are switched off, by name, in both hooks.
+disable = []
+
+# Checks that leave some files of code alone: patterns of their paths, by the check's name.
+# exempt = { mixed-case = ["src/qt/*"], long-function = ["tests/*"] }
+exempt = {}
+
+# Commit messages
+
+# The most characters a subject and a line of the body may have. The kernel asks for 70 to 75
+# in a subject and 75 in the body.
+subject-length = 75
+body-width = 75
+# Lines such as "Fixes: ..." in the last paragraph are trailers, which are for tools as much as
+# for people: they are not wrapped, and are not read as prose. A key with a dash in it
+# (Co-authored-by) makes one, and so do these.
+trailers = [
+    "BugLink", "Bug", "Cc", "Close", "Closes", "Fix", "Fixes", "Issue", "Issues", "Link", "Links",
+    "Ref", "Refs", "References", "Related", "Requires", "Resolve", "Resolves", "Ticket",
+]
+# How the summary after the prefix begins: "lower", "upper" or "any". The kernel's own
+# subsystems differ.
+summary-case = "any"
+
+# Python code
+
+# The most lines a function may have, from its `def` to its end: two screens of 24 lines.
+function-lines = 48
+# The most levels of indentation in a function. Its body is the first level, and each block in
+# it is one more; the cases of a `match` are on its own level.
+function-levels = 3
+# The most local variables a function may have; its parameters and `_` are not counted.
+function-locals = 10
+
+# Files kernel-code-style does not read, as patterns of their paths from the root.
+exclude = [
+    "vendor/*", "*/vendor/*", "_vendor/*", "*/_vendor/*", "third_party/*", "*/third_party/*",
+    "*_pb2.py", "*_pb2_grpc.py",
+]
+
+# Names in mixed case that code defines because another library asks for them: those of the
+# standard library's unittest, logging and xml.sax.
+allowed-names = [
+    "addCleanup", "addClassCleanup", "asyncSetUp", "asyncTearDown", "failureException",
+    "longMessage", "maxDiff", "setUp", "setUpClass", "setUpModule", "shortDescription",
+    "tearDown", "tearDownClass", "tearDownModule",
+    "createLock", "findCaller", "formatException", "formatMessage", "formatStack", "formatTime",
+    "getMessage", "handleError", "makeRecord", "usesTime",
+    "endDocument", "endElement", "endElementNS", "endPrefixMapping", "ignorableWhitespace",
+    "processingInstruction", "setDocumentLocator", "skippedEntity", "startDocument",
+    "startElement", "startElementNS", "startPrefixMapping",
+]
+
+# Reading English
+
+# Verbs a summary may begin with, in their base form. The model of English often reads the
+# first word of a summary as a noun ("Document the flag"), and does not know every verb of the
+# trade ("refactor"). One may be of two words, and each may have "auto", "de", "pre", "re" or
+# "un" in front.
+verbs = [
+    "abort", "abstract", "accept", "access", "account", "accumulate", "acquire", "activate",
+    "adapt", "add", "address", "adjust", "adopt", "advance", "advertise", "age", "align",
+    "allocate", "allow", "annotate", "anonymize", "answer", "append", "apply", "archive", "arm",
+    "ask", "assert", "assign", "assume", "attach", "audit", "authenticate", "authorize",
+    "automate", "avoid", "await", "back", "backfill", "backport", "bail", "balance", "base",
+    "batch", "benchmark", "bind", "bisect", "blind", "block", "boot", "bootstrap", "bounce",
+    "bound", "bounds check", "branch", "break", "broadcast", "buffer", "build", "bump",
+    "bundle", "bypass", "cache", "calculate", "call", "cancel", "cap", "capture", "carry",
+    "cast", "catch", "center", "centralize", "chain", "change", "charge", "check", "choose",
+    "chunk", "cite", "clamp", "clarify", "classify", "clean", "cleanup", "clear", "clone",
+    "close", "coalesce", "coerce", "collapse", "collect", "combine", "commit", "compact",
+    "compare", "compile", "complete", "compose", "compress", "compute", "concatenate",
+    "configure", "confirm", "connect", "consolidate", "constify", "constrain", "construct",
+    "consume", "continue", "control", "convert", "copy", "correct", "count", "cover", "create",
+    "credit", "crop", "cut", "cycle", "deactivate", "deadlock", "deal", "debounce", "debug",
+    "decide", "declare", "decode", "decouple", "decrease", "decrement", "decrypt", "dedup",
+    "dedupe", "deduplicate", "default", "defer", "define", "degrade", "delay", "delegate",
+    "delete", "demote", "depend", "deploy", "deprecate", "derive", "describe", "deserialize",
+    "destroy", "detach", "detect", "diff", "dim", "disable", "disallow", "discard",
+    "disconnect", "discover", "dismiss", "dispatch", "display", "dispose", "disregard",
+    "distinguish", "divide", "do", "document", "double", "double check", "downgrade",
+    "download", "drain", "draw", "drive", "drop", "dump", "duplicate", "edit", "elide",
+    "eliminate", "embed", "emit", "emulate", "enable", "encapsulate", "encode", "encourage",
+    "encrypt", "end", "enforce", "enhance", "enlarge", "enrich", "ensure", "enter", "enumerate",
+    "erase", "error", "escape", "establish", "evaluate", "exchange", "exclude", "execute",
+    "exempt", "exercise", "exit", "expand", "expect", "expire", "explain", "export", "expose",
+    "express", "extend", "extract", "factor", "fail", "fake", "fall", "fallback", "fence",
+    "fetch", "file", "fill", "filter", "finalize", "find", "finish", "fire", "fit", "fix",
+    "fixup", "flag", "flatten", "flip", "floor", "flush", "fold", "follow", "forbid", "force",
+    "fork", "format", "forward", "free", "freeze", "fuse", "fuzz", "gate", "gather",
+    "generalize", "generate", "genericize", "get", "give", "grant", "group", "grow", "guard",
+    "halt", "hand", "handle", "hardcode", "harden", "hardwire", "hash", "have", "hex dump",
+    "hide", "highlight", "hoist", "hold", "honor", "honour", "hook", "hydrate", "identify",
+    "ignore", "implement", "import", "improve", "include", "increase", "increment", "indent",
+    "index", "indicate", "infer", "inform", "inherit", "init", "initialise", "initialize",
+    "inject", "inline", "insert", "inspect", "install", "instantiate", "instrument",
+    "integrate", "intern", "interpolate", "interpret", "interrupt", "intersect", "introduce",
+    "invalidate", "invert", "invoke", "isolate", "issue", "iterate", "jit", "join", "keep",
+    "key", "kill", "label", "launch", "lay", "leave", "let", "license", "lift", "limit", "link",
+    "lint", "list", "listen", "load", "localize", "locate", "lock", "log", "look", "lower",
+    "lowercase", "maintain", "make", "manage", "mandate", "map", "mark", "mask", "match",
+    "materialize", "measure", "mediate", "memoize", "mention", "merge", "migrate", "minify",
+    "minimise", "minimize", "mirror", "mock", "model", "modernize", "modify", "monitor",
+    "mount", "move", "multiplex", "multiply", "mute", "mux", "name", "namespace", "narrow",
+    "negate", "nest", "normalise", "normalize", "note", "notify", "nuke", "number", "offset",
+    "omit", "open", "optimise", "optimize", "order", "organise", "organize", "orphan",
+    "outline", "output", "overhaul", "override", "overwrite", "own", "pack", "package", "pad",
+    "paginate", "pair", "parallelize", "parameterise", "parameterize", "parametrize", "parent",
+    "parse", "partition", "pass", "patch", "pause", "permit", "persist", "perturb", "pick",
+    "pin", "pipe", "place", "plug", "plumb", "point", "poison", "polish", "poll", "populate",
+    "port", "post", "postpone", "power", "precompute", "prefer", "prefetch", "prefix",
+    "preload", "prepare", "prepend", "preserve", "prevent", "print", "prioritize", "probe",
+    "process", "produce", "profile", "program", "prohibit", "promote", "prompt", "propagate",
+    "protect", "prove", "provide", "provision", "proxy", "prune", "publish", "pull", "punt",
+    "purge", "push", "put", "query", "queue", "quiesce", "quiet", "quit", "quote", "raise",
+    "randomize", "range check", "rank", "rate", "rate limit", "ratelimit", "read", "rebase",
+    "rebuild", "recalc", "recalculate", "receive", "recheck", "reclaim", "recognise",
+    "recognize", "recommend", "recompute", "reconcile", "reconnect", "reconstruct", "record",
+    "recover", "recycle", "redact", "redesign", "redirect", "reduce", "refactor", "refcount",
+    "refer", "reference", "refine", "reformat", "refresh", "refuse", "regenerate", "register",
+    "regroup", "reinitialize", "reinstate", "reject", "relax", "release", "reload", "relocate",
+    "rely", "remap", "remember", "remind", "remove", "rename", "render", "reopen", "reorder",
+    "reorganise", "reorganize", "repair", "reparent", "repeat", "rephrase", "replace", "replay",
+    "reply", "report", "request", "requeue", "require", "rerun", "rescue", "reserve", "reset",
+    "reshape", "resize", "resolve", "respect", "respond", "restart", "restore", "restrict",
+    "restructure", "resume", "retain", "rethrow", "retire", "retrieve", "retry", "return",
+    "reuse", "revalidate", "reverse", "revert", "review", "revise", "rewind", "rework",
+    "rewrite", "robustify", "roll", "rotate", "round", "route", "run", "sample", "sandbox",
+    "sanitise", "sanitize", "sanity check", "save", "say", "scaffold", "scale", "scan",
+    "schedule", "scope", "scroll", "scrub", "seal", "search", "seed", "segment", "select",
+    "send", "separate", "serialise", "serialize", "serve", "set", "settle", "setup", "shard",
+    "share", "shift", "shorten", "show", "shrink", "shut", "sign", "signal", "silence",
+    "simplify", "simulate", "size", "skip", "slice", "snapshot", "snoop", "sort", "space",
+    "sparsify", "spawn", "specify", "speed", "spell", "split", "squash", "stage", "stamp",
+    "standardise", "standardize", "start", "stash", "state", "steer", "step", "stop", "store",
+    "stream", "streamline", "strip", "structure", "stub", "style", "submit", "substitute",
+    "subtract", "suggest", "sum", "summarise", "summarize", "supply", "support", "suppress",
+    "surface", "suspend", "swap", "sweep", "switch", "symlink", "sync", "synchronise",
+    "synchronize", "synthesize", "tag", "taint", "take", "target", "teach", "tear", "tell",
+    "terminate", "test", "throttle", "throw", "tidy", "tie", "tighten", "time", "title",
+    "toggle", "tokenize", "tolerate", "touch", "trace", "track", "train", "transform",
+    "translate", "transpose", "trap", "traverse", "treat", "trigger", "trim", "truncate",
+    "trust", "try", "tune", "turn", "tweak", "type", "type check", "unblock", "uncomment",
+    "undef", "undo", "unescape", "unify", "uninstall", "unlink", "unlock", "unmap", "unmount",
+    "unpack", "unpin", "unregister", "unroll", "unset", "unshare", "untangle", "untrack",
+    "unwind", "unwrap", "update", "upgrade", "upload", "uppercase", "use", "validate",
+    "vectorize", "vendor", "verify", "version", "virtualize", "visit", "visualize", "wait",
+    "wake", "walk", "warn", "watch", "weaken", "widen", "wire", "wrap", "write", "xfail",
+    "yield", "zap", "zero", "zero-initialize", "zeroize", "zip",
+]
+
+# Names that are also common words. Each is read as a name, so it keeps its capital.
+names = [
+    "Bash", "Docker", "Git", "Java", "Linux", "Mac", "Node", "Perl", "Python", "Ruby", "Rust",
+    "Windows",
+]
+
+# Words to read as code although they do not look like it: `foo.bar`, `foo_bar`, `fooBar`,
+# `foo()`, `--foo` and paths do.
+code-words = ["x86-32", "x86-64"]
+
+# Extensions that make a word a file's name: check.py, .gitignore.
+file-extensions = [
+    "bash", "bat", "c", "cc", "cfg", "cmake", "conf", "cpp", "cs", "css", "csv", "cxx", "dart",
+    "diff", "dll", "env", "ex", "exe", "exs", "fish", "gitattributes", "github", "gitignore",
+    "go", "gradle", "graphql", "h", "hpp", "hs", "html", "in", "ini", "ipynb", "jar", "java",
+    "jl", "js", "json", "jsonl", "jsx", "kt", "less", "lock", "log", "lua", "md", "mdx", "mjs",
+    "mk", "ml", "nix", "org", "patch", "pdf", "php", "pl", "plist", "png", "proto", "ps1", "py",
+    "pyc", "pyi", "pyx", "r", "rb", "rs", "rst", "sass", "scala", "scss", "sh", "so", "sql",
+    "svelte", "svg", "swift", "tex", "tf", "toml", "ts", "tsv", "tsx", "txt", "vue", "wasm",
+    "whl", "xml", "yaml", "yml", "zig", "zip", "zsh",
+]
+
+# The prefix of a change
+
+# Names of folders and files that say nothing of what is in them, and so are left out of a
+# prefix: a change to src/parser/index.ts is in "parser".
+silent = [
+    "__init__", "__main__", "app", "apps", "crates", "include", "index", "internal", "lib",
+    "libs", "main", "mod", "packages", "pkg", "source", "sources", "src",
+]
+
+# What a prefix may not be, because it is the kind of a change and not the part of the tree it
+# is in. One of these is a prefix all the same where a file or folder has that name.
+kinds = [
+    "bug", "bugfix", "chore", "enhancement", "feat", "feature", "fix", "fixes", "fixup", "hotfix",
+    "improvement", "misc", "patch", "refactor", "style", "update", "wip",
+]
+
+# The part of the tree some paths are in, where their folders do not say it. The first entry
+# whose `match` fits the whole path gives the prefix, and `prefix` may name groups of it:
+# { match = 'plugins/(?P<name>\w+)/.*', prefix = "{name}" }. A `minor` path goes with the code
+# it belongs to, and gives the prefix only of a change with nothing else in it.
+prefixes = [
+    { match = '(?:.*/)?(?:tests?|__tests__|testdata|fixtures|spec)/.*', prefix = "tests", minor = true },
+    { match = '(?:.*/)?(?:test_[^/]*|[^/]*_test\.\w+|[^/]*\.(?:test|spec)\.\w+)', prefix = "tests", minor = true },
+    { match = '(?:.*/)?(?:[^/]*\.lock|[^/]*-lock\.(?:json|yaml)|go\.sum)', prefix = "build", minor = true },
+    { match = '(?:.*/)?(?:CHANGELOG|CHANGES|HISTORY|NEWS)(?:\.\w+)?', prefix = "changelog", minor = true },
+    { match = '\.github/.*|\.gitlab-ci\.yml|\.circleci/.*|\.travis\.yml', prefix = "ci" },
+    # .gitignore is in "gitignore", and .pre-commit-config.yaml in "pre-commit".
+    { match = '\.(?P<name>[\w-]+?)(?:-config)?(?:\.\w+)*', prefix = "{name}", minor = true },
+    { match = '(?:docs?|Documentation)/.*', prefix = "docs" },
+    { match = '(?:pyproject|Cargo)\.toml|package\.json|go\.mod|setup\.(?:py|cfg)|CMakeLists\.txt', prefix = "build" },
+]
+
+# What prose may not say
+#
+# Each rule has a name to switch it off by, the places it is looked for in (`in`: "message" for
+# a commit message; "comment", "docstring" and "string" for code; "name" for a name the code
+# defines, read as its words), and the reason a problem gives after the words it found.
+#
+# `patterns` say what is found. A text is read word by word, in any case. For more than that a
+# pattern is a list for spaCy's Matcher, one table a word:
+# https://spacy.io/usage/rule-based-matching#matcher
+#
+# `unless` holds patterns that excuse what is found in the same sentence; a file one of them
+# names has to be one git tracks. With `untracked`, a file's name is found only where git does
+# not track the file. With `numbered`, a number is found only where the text does not itself
+# begin a line with it, as a list of steps does.
+
+# Places in a document the reader does not have. An agent works from a plan and writes
+# "implement step 3 of PLAN.md"; nobody who reads the history later has that plan. "First" is a
+# number to spaCy too, and an adverb in "run these steps first".
+[[rules]]
+name = "plan-step"
+in = ["message"]
+reason = "points into a plan the reader does not have; say what it does instead"
+patterns = [
+    [{ LOWER = { IN = ["step", "steps", "phase", "phases", "milestone", "milestones", "sprint"] } }, { ORTH = "#", OP = "?" }, { LIKE_NUM = true, TAG = { NOT_IN = ["JJ", "RB"] } }],
+    [{ LEMMA = { IN = ["add", "address", "begin", "complete", "do", "finish", "implement", "start"] } }, { LOWER = "the", OP = "?" }, { LOWER = { IN = ["item", "items", "part", "parts", "task", "tasks"] } }, { ORTH = "#", OP = "?" }, { LIKE_NUM = true }],
+    [{ LOWER = { IN = ["item", "items", "part", "parts", "task", "tasks"] } }, { ORTH = "#", OP = "?" }, { LIKE_NUM = true }, { LOWER = { IN = ["from", "in", "of"] } }, { LOWER = "the", OP = "?" }, { LOWER = { IN = ["backlog", "plan", "roadmap"] } }],
+    "according to the plan", "per the plan",
+]
+unless = [
+    [{ LIKE_NUM = true }, { LOWER = { IN = ["from", "in", "of"] } }, { LOWER = "the", OP = "?" }, { _ = { is_file_name = true } }],
+    [{ LOWER = { REGEX = '^(rfc|spec|specification|standard)s?$' } }],
+    [{ TEXT = { REGEX = "://" } }],
+    [{ ORTH = "[" }, { LIKE_NUM = true }, { ORTH = "]" }],
+]
+numbered = true
+
+[[rules]]
+name = "section-number"
+in = ["message", "comment", "docstring"]
+reason = "points into a document the reader may not have; name one that can be looked up, or say what it says"
+patterns = [
+    [{ LOWER = { IN = ["appendix", "chapter", "chapters", "sec", "section", "sections"] } }, { LIKE_NUM = true, TAG = { NOT_IN = ["JJ", "RB"] } }],
+    [{ LOWER = { IN = ["appendix", "part", "section"] } }, { TEXT = { REGEX = '^[A-Z]\.?$' } }],
+    [{ ORTH = "§" }],
+]
+unless = [
+    [{ LIKE_NUM = true }, { LOWER = { IN = ["from", "in", "of"] } }, { LOWER = "the", OP = "?" }, { _ = { is_file_name = true } }],
+    [{ _ = { is_file_name = true } }, { LOWER = { IN = ["appendix", "chapter", "section", "sections"] } }],
+    [{ LOWER = { REGEX = '^(book|datasheet|draft|handbook|licen[cs]e|manual|paper|pep|rfc|spec|specification|standard)s?$' } }],
+    [{ TEXT = { REGEX = '^(RFC|PEP|ISO|IEC|IEEE|ECMA|POSIX|SP)[-\d]*$' } }],
+    # A page is one of a book that is named close by.
+    [{ LOWER = { IN = ["p.", "page", "pages", "pp."] } }, { TEXT = { REGEX = '^\d' } }],
+    # "CXL r4.0 section 8.2", "POSIX.1-2017, section 2.4": the version of what is cited.
+    [{ TEXT = { REGEX = '\d[.-]\d' } }, { IS_PUNCT = true, OP = "?" }, { LOWER = { IN = ["appendix", "chapter", "sec", "section", "sections", "§"] } }],
+    [{ POS = "PROPN" }, { LIKE_NUM = true, OP = "?" }, { IS_PUNCT = true, OP = "?" }, { LOWER = { IN = ["appendix", "chapter", "part", "sec", "section", "sections"] } }],
+    [{ TEXT = { REGEX = "://" } }],
+    [{ ORTH = "[" }, { LIKE_NUM = true }, { ORTH = "]" }],
+]
+
+[[rules]]
+name = "untracked-file"
+in = ["message", "comment", "docstring"]
+reason = "is not in this repository; say what it says instead"
+# Not the end of a link, which has a colon in it.
+patterns = [[{ TEXT = { REGEX = '^[^:]*[\w-]\.md\b' } }]]
+unless = [[{ ORTH = "[" }, { LIKE_NUM = true }, { ORTH = "]" }]]
+untracked = true
+
+# What is left of the conversation a change was made in, which a reader of the history was
+# never part of.
+[[rules]]
+name = "chat-leftover"
+in = ["message", "comment", "docstring"]
+reason = "is left over from a conversation the reader was not in; say what was wanted, and why"
+patterns = [
+    "as agreed", "as asked", "as discussed", "as instructed", "as requested", "as you asked",
+    "as you requested", "as you said", "as you suggested", "as you wanted", "as the user asked",
+    "as the user requested", "at the user's request", "per the user's request", "per user request",
+    "in our conversation", "in our discussion", "in this conversation", "per our discussion",
+    [{ LOWER = { IN = ["address", "after", "apply", "following", "incorporate", "on", "per"] } }, { LOWER = "your" }, { LOWER = { IN = ["comment", "comments", "feedback", "instructions", "request", "review", "suggestion", "suggestions"] } }],
+    [{ LEMMA = "address" }, { LOWER = "the", OP = "?" }, { LOWER = { IN = ["code", "pr", "review", "reviewer", "reviewers", "'s", "’s"] }, OP = "*" }, { LOWER = { IN = ["comments", "feedback"] } }],
+    # "The user asked for tabs." is a leftover; "keep what the user asked for" is about users.
+    [{ LOWER = "the" }, { LOWER = "user" }, { LOWER = { IN = ["asked", "requested", "said", "wanted", "wants"] }, DEP = "ROOT" }],
+]
+unless = [
+    # "The size as requested by the caller" says who asked, and is about the code.
+    [{ LOWER = "as" }, { LOWER = { IN = ["agreed", "asked", "discussed", "requested"] } }, { LOWER = { IN = ["at", "by", "for", "in", "on"] } }],
+    [{ LEMMA = { IN = ["count", "flag", "mark", "record", "report", "treat"] } }, { LOWER = "as" }],
+    [{ TEXT = { REGEX = "://" } }],
+    [{ ORTH = "[" }, { LIKE_NUM = true }, { ORTH = "]" }],
+]
+
+# The kernel asks for a change to be described as an order to the code: "make x do y", not
+# "this patch makes x do y" or "I changed x to do y".
+[[rules]]
+name = "this-commit"
+in = ["message"]
+reason = 'describes the commit; tell the code what to do, as in "add x", not "this commit adds x"'
+patterns = [
+    [{ LOWER = "this" }, { LOWER = { IN = ["change", "commit", "patch", "pr"] } }, { POS = "ADV", OP = "*" }, { LOWER = "will", OP = "?" }, { LEMMA = { IN = ["add", "allow", "change", "convert", "correct", "create", "disable", "drop", "enable", "extend", "fix", "implement", "improve", "introduce", "make", "modify", "move", "refactor", "remove", "rename", "replace", "rework", "rewrite", "simplify", "split", "switch", "update"] } }],
+]
+
+[[rules]]
+name = "first-person"
+in = ["message"]
+reason = 'tells what you did; tell the code what to do, as in "add x", not "I added x"'
+patterns = [
+    [{ LOWER = "i" }, { LEMMA = "have", OP = "?" }, { POS = "ADV", OP = "*" }, { LEMMA = { IN = ["add", "change", "convert", "create", "drop", "fix", "implement", "improve", "introduce", "modify", "move", "refactor", "remove", "rename", "replace", "rework", "rewrite", "simplify", "split", "update"] }, TAG = { IN = ["VBD", "VBN"] } }],
+]
+
+# "Dont" is not a word. The tokenizer splits it as it splits "don't", into "do" and "nt".
+[[rules]]
+name = "contraction"
+in = ["message", "comment", "docstring", "string"]
+reason = "has no apostrophe; write the contraction with it, or as two words"
+patterns = [[{ IS_ALPHA = true, SPACY = false }, { LOWER = "nt" }]]
+
+[[rules]]
+name = "retired-term"
+in = ["comment", "docstring", "string", "name"]
+reason = "is a term the kernel retired; say primary and secondary, or allowlist and denylist"
+patterns = [
+    [{ LOWER = { REGEX = '^(slave|(black|white)list)(s|ed|ing)?$' } }],
+    [{ LOWER = { IN = ["black", "white"] } }, { LOWER = { IN = ["list", "listed", "listing", "lists"] } }],
+]
+
+[[rules]]
+name = "modeline"
+in = ["comment"]
+reason = "is an editor's setting; leave it to each editor"
+patterns = [
+    [{ LOWER = { IN = ["vi", "vim"] } }, { ORTH = ":" }],
+    # Emacs's, but for the one that gives the file's encoding, which Python reads too.
+    [{ ORTH = "-*-" }, { LOWER = { NOT_IN = ["coding"] } }, { OP = "*" }, { ORTH = "-*-" }],
+    [{ ORTH = "Local" }, { ORTH = "Variables" }, { ORTH = ":" }],
+]
