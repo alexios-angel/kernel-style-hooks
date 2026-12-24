@@ -236,9 +236,8 @@ all the rules on prose. Their patterns are those of [spaCy's Matcher][matcher].
 ## Limits
 
 - The hooks read English. A small model of the language looks for the verb of a subject, and it is
-  wrong at times. Of 10,993 commit messages of the kernel that the checks were not tuned on, 91%
-  passed as they were. Most of the others were too long somewhere. When a good verb is refused, add
-  it to `verbs`.
+  wrong at times. Of 10,993 commit messages of the kernel, 91% passed as they were. Most of the
+  others were too long somewhere. When a good verb is refused, add it to `verbs`.
 - A message of one line is refused, since it does not say why. Put `body-missing` in `disable` if
   your project wants such commits.
 - [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`) are refused, since the
