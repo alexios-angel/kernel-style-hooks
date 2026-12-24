@@ -1,6 +1,7 @@
 """What the tests share: one model of English, and repositories made for a test."""
 
 import os
+import subprocess
 from pathlib import Path
 
 import pygit2
@@ -38,12 +39,66 @@ class Project:
         return self.repo[made].peel(pygit2.Commit)
 
 
+class Work:
+    """A folder in which git itself is run, with its hooks, which libgit2 does not run."""
+
+    def __init__(self, folder: Path, env: dict[str, str]) -> None:
+        folder.mkdir(exist_ok=True)
+        self.folder = folder
+        self.env = env
+
+    def run(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            args, cwd=self.folder, env=self.env, capture_output=True, encoding="utf-8", check=False
+        )
+
+    def git(self, *args: str) -> str:
+        """What git prints, where it has to succeed."""
+        done = self.run("git", *args)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout
+
+    def write(self, path: str, text: str) -> None:
+        file = self.folder / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(text.encode())
+
+    def stage(self, path: str, text: str) -> None:
+        self.write(path, text)
+        self.git("add", path)
+
+    def refused(self, *args: str) -> list[str]:
+        """What the hook says when git is refused a commit."""
+        before = self.run("git", "rev-parse", "HEAD").stdout
+        done = self.run("git", *args)
+        assert done.returncode == 1, done.stdout + done.stderr
+        assert self.run("git", "rev-parse", "HEAD").stdout == before
+        return (done.stdout + done.stderr).splitlines()
+
+    def edit(self, draft: str) -> None:
+        """Let git's editor put this draft in the file of the next message."""
+        file = self.folder.parent / "draft"
+        file.write_bytes(draft.encode())
+        self.env["DRAFT"] = file.as_posix()
+
+    def message(self) -> str:
+        return self.git("log", "-1", "--format=%B").rstrip("\n") + "\n"
+
+
 @pytest.fixture(autouse=True)
 def no_git_around(monkeypatch: pytest.MonkeyPatch) -> None:
     """Forget what git and pre-commit tell their hooks, for tests that are run by one."""
     for name in os.environ:
         if name.startswith(("GIT_", "PRE_COMMIT_")) and name != "PRE_COMMIT_HOME":
             monkeypatch.delenv(name)
+
+
+@pytest.fixture
+def env(tmp_path: Path) -> dict[str, str]:
+    """The environment of a person who has told git a name, and nothing else."""
+    (tmp_path / "config").write_text("[user]\nname = Test\nemail = test@example.com\n")
+    own = {"GIT_CONFIG_GLOBAL": str(tmp_path / "config"), "GIT_CONFIG_NOSYSTEM": "1"}
+    return {**os.environ, **own}
 
 
 @pytest.fixture

@@ -20,6 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
+kernel-commit-msg = "kernel_style_hooks.commit_msg:main"
 kernel-code-style = "kernel_style_hooks.code_style:main"
 
 [dependency-groups]
