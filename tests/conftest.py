@@ -68,12 +68,13 @@ class Work:
         self.git("add", path)
 
     def refused(self, *args: str) -> list[str]:
-        """What the hook says when git is refused a commit."""
+        """What the hook says when git is refused a commit, without what git itself remarks."""
         before = self.run("git", "rev-parse", "HEAD").stdout
         done = self.run("git", *args)
         assert done.returncode == 1, done.stdout + done.stderr
         assert self.run("git", "rev-parse", "HEAD").stdout == before
-        return (done.stdout + done.stderr).splitlines()
+        lines = (done.stdout + done.stderr).splitlines()
+        return [line for line in lines if not line.startswith(("warning: ", "hint:"))]
 
     def edit(self, draft: str) -> None:
         """Let git's editor put this draft in the file of the next message."""
