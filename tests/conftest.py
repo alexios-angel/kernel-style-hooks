@@ -1,10 +1,13 @@
-"""What the tests share: repositories made for a test."""
+"""What the tests share: one model of English, and repositories made for a test."""
 
 import os
 from pathlib import Path
 
 import pygit2
 import pytest
+
+from kernel_style_hooks import settings
+from kernel_style_hooks.checks import Linter
 
 
 class Project:
@@ -53,3 +56,17 @@ def project(tmp_path: Path) -> Project:
     made.commit("parser: read a file\n\nIt was read by hand before.\n")
     made.stage("src/project/parser.py", "x = 2\n")
     return made
+
+
+@pytest.fixture(scope="session")
+def loaded(tmp_path_factory: pytest.TempPathFactory) -> Linter:
+    """The checks of the defaults, with the model they need, which takes a second to load."""
+    folder = tmp_path_factory.mktemp("empty")
+    return Linter(pygit2.init_repository(str(folder)), settings.load(folder))
+
+
+@pytest.fixture
+def linter(loaded: Linter, project: Project) -> Linter:
+    """The checks of the defaults, for the test's own repository."""
+    loaded.repo = project.repo
+    return loaded
