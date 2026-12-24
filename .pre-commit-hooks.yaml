@@ -1,0 +1,18 @@
+- id: kernel-commit-msg
+  name: commit message in the Linux kernel's style
+  description: Checks a commit message against the style of the Linux kernel.
+  entry: kernel-commit-msg lint --message
+  language: python
+  stages: [commit-msg]
+  minimum_pre_commit_version: 3.2.0
+
+- id: kernel-code-style
+  name: Python in the Linux kernel's style
+  description: Checks the Python a change adds against what carries over of the kernel's style.
+  entry: kernel-code-style check --staged
+  language: python
+  types: [python]
+  stages: [pre-commit]
+  # One process reads the change once, and loads its model of English once.
+  require_serial: true
+  minimum_pre_commit_version: 3.2.0
