@@ -38,6 +38,166 @@
 #
 # A capture that begins with an underscore is only for the predicates of its pattern.
 
+[languages.c]
+files = ["*.c", "*.h"]
+grammar = "tree_sitter_c"
+# Macros can hide most of a file from who does not know them. What is left of it is checked.
+disable = ["unreadable"]
+query = '''
+(comment) @comment
+(preproc_include (string_literal (string_content) @skip))
+(string_content) @string
+
+(function_definition declarator: [
+  (function_declarator declarator: (_) @function.name)
+  (pointer_declarator (function_declarator declarator: (_) @function.name))
+  (pointer_declarator (pointer_declarator (function_declarator declarator: (_) @function.name)))
+]) @function
+(parameter_list) @parameters
+
+(function_definition body: (_) @level)
+(if_statement consequence: (_) @level)
+; Not an `else if`, which is on the level of the `if` before it.
+(else_clause (compound_statement) @level)
+(for_statement body: (_) @level)
+(while_statement body: (_) @level)
+(do_statement body: (_) @level)
+; The kernel puts the cases of a `switch` on its own level.
+(switch_statement body: (_) @level)
+; The body of a loop that is a macro, such as list_for_each_entry(), looks like a block alone.
+(compound_statement (compound_statement) @level)
+(parenthesized_expression (compound_statement) @level)
+
+(_ declarator: (identifier) @name @local)
+(_ declarator: [(field_identifier) (type_identifier)] @name)
+(struct_specifier name: (_) @name body: (_))
+(union_specifier name: (_) @name body: (_))
+(enum_specifier name: (_) @name body: (_))
+(enumerator name: (_) @name)
+(preproc_def name: (_) @name)
+(preproc_function_def name: (_) @name)
+
+(assignment_expression right: (assignment_expression)) @chained
+(init_declarator value: (assignment_expression)) @chained
+'''
+
+[languages.cpp]
+files = [
+    "*.c++", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hh", "*.hpp", "*.hxx", "*.inl", "*.ino", "*.ipp",
+    "*.tpp", "*.c++m", "*.ccm", "*.cppm", "*.cxxm", "*.ixx",
+]
+grammar = "tree_sitter_cpp"
+disable = ["unreadable"]
+query = '''
+(comment) @comment
+(preproc_include (string_literal (string_content) @skip))
+[(string_content) (raw_string_content)] @string
+
+(function_definition declarator: [
+  (function_declarator declarator: (_) @function.name)
+  (reference_declarator (function_declarator declarator: (_) @function.name))
+  (pointer_declarator (function_declarator declarator: (_) @function.name))
+  (pointer_declarator (pointer_declarator (function_declarator declarator: (_) @function.name)))
+]) @function
+(parameter_list) @parameters
+(class_specifier name: (_) @scope.name body: (_)) @scope
+(struct_specifier name: (_) @scope.name body: (_)) @scope
+(namespace_definition name: (_) @scope.name) @scope
+
+(function_definition body: (_) @level)
+(if_statement consequence: (_) @level)
+; Not an `else if`, which is on the level of the `if` before it.
+(else_clause (compound_statement) @level)
+(for_statement body: (_) @level)
+(for_range_loop body: (_) @level)
+(while_statement body: (_) @level)
+(do_statement body: (_) @level)
+(switch_statement body: (_) @level)
+(try_statement body: (_) @level)
+(catch_clause body: (_) @level)
+(lambda_expression body: (_) @level)
+(compound_statement (compound_statement) @level)
+(parenthesized_expression (compound_statement) @level)
+
+(_ declarator: (identifier) @name @local)
+(reference_declarator (identifier) @name @local)
+(structured_binding_declarator (identifier) @name @local)
+(_ declarator: [(field_identifier) (type_identifier)] @name)
+(reference_declarator (field_identifier) @name)
+(class_specifier name: (_) @name body: (_))
+(struct_specifier name: (_) @name body: (_))
+(union_specifier name: (_) @name body: (_))
+(enum_specifier name: (_) @name body: (_))
+(enumerator name: (_) @name)
+(alias_declaration name: (_) @name)
+(concept_definition name: (_) @name)
+(namespace_definition name: (_) @name)
+(preproc_def name: (_) @name)
+(preproc_function_def name: (_) @name)
+
+(assignment_expression right: (assignment_expression)) @chained
+(init_declarator value: (assignment_expression)) @chained
+'''
+
+[languages.java]
+files = ["*.java"]
+grammar = "tree_sitter_java"
+# Java's own library has its names in mixed case, and a method that overrides one of its has to.
+disable = ["mixed-case"]
+query = '''
+[(line_comment) (block_comment)] @comment
+[(string_fragment) (multiline_string_fragment)] @string
+
+(method_declaration name: (_) @function.name) @function
+(constructor_declaration name: (_) @function.name) @function
+(compact_constructor_declaration name: (_) @function.name) @function
+(formal_parameters) @parameters
+(class_declaration name: (_) @scope.name) @scope
+(interface_declaration name: (_) @scope.name) @scope
+(enum_declaration name: (_) @scope.name) @scope
+(record_declaration name: (_) @scope.name) @scope
+; A class without a name.
+(object_creation_expression (class_body) @scope)
+
+(method_declaration body: (_) @level)
+(constructor_declaration body: (_) @level)
+(compact_constructor_declaration body: (_) @level)
+(if_statement consequence: (_) @level)
+; Not an `else if`, which is on the level of the `if` before it.
+(if_statement alternative: (block) @level)
+(for_statement body: (_) @level)
+(enhanced_for_statement body: (_) @level)
+(while_statement body: (_) @level)
+(do_statement body: (_) @level)
+(switch_expression body: (_) @level)
+(try_statement body: (_) @level)
+(try_with_resources_statement body: (_) @level)
+(catch_clause body: (_) @level)
+(finally_clause (block) @level)
+(synchronized_statement body: (_) @level)
+(lambda_expression body: (block) @level)
+(block (block) @level)
+
+(variable_declarator name: (_) @name @local)
+(enhanced_for_statement name: (_) @name @local)
+(catch_formal_parameter name: (_) @name @local)
+(resource name: (_) @name @local)
+(instanceof_expression name: (_) @name @local)
+(type_pattern (identifier) @name @local)
+(record_pattern_component (identifier) @name @local)
+(formal_parameter name: (_) @name)
+(method_declaration name: (_) @name)
+(class_declaration name: (_) @name)
+(interface_declaration name: (_) @name)
+(annotation_type_declaration name: (_) @name)
+(enum_declaration name: (_) @name)
+(enum_constant name: (_) @name)
+(record_declaration name: (_) @name)
+
+(assignment_expression right: (assignment_expression)) @chained
+(variable_declarator value: (assignment_expression)) @chained
+'''
+
 [languages.python]
 files = ["*.py", "*.pyw", "*.wsgi"]
 interpreters = ["python"]
@@ -102,4 +262,55 @@ query = '''
  (#any-of? @_self "self" "cls"))
 
 (expression_statement (assignment right: (assignment)) @chained)
+'''
+
+[languages.rust]
+files = ["*.rs"]
+grammar = "tree_sitter_rust"
+query = '''
+[(line_comment) (block_comment)] @comment
+((string_literal (string_content) @skip) @_bytes (#match? @_bytes "^b"))
+(string_content) @string
+
+(function_item name: (_) @function.name) @function
+(parameters) @parameters
+(impl_item type: (_) @scope.name) @scope
+(trait_item name: (_) @scope.name) @scope
+(mod_item name: (_) @scope.name) @scope
+(closure_parameters) @scope
+
+; The arms of a `match` are on its own level, as its cases are in C.
+(block) @level
+
+; In a pattern, a name in upper case is that of a constant or a variant.
+([
+  (let_declaration pattern: (identifier) @name @local)
+  (let_condition pattern: (identifier) @name @local)
+  (for_expression pattern: (identifier) @name @local)
+  (match_pattern (identifier) @name @local)
+  (tuple_pattern (identifier) @name @local)
+  (tuple_struct_pattern (identifier) @name @local)
+  (slice_pattern (identifier) @name @local)
+  (or_pattern (identifier) @name @local)
+  (ref_pattern (identifier) @name @local)
+  (mut_pattern (identifier) @name @local)
+  (reference_pattern (identifier) @name @local)
+  (captured_pattern . (identifier) @name @local)
+  (field_pattern pattern: (identifier) @name @local)
+] (#match? @local "^_*[a-z]"))
+(field_pattern name: (shorthand_field_identifier) @local)
+(parameter pattern: (identifier) @name)
+(function_item name: (_) @name @local)
+(trait_item body: (declaration_list (function_signature_item name: (_) @name)))
+(field_declaration name: (_) @name)
+(struct_item name: (_) @name)
+(union_item name: (_) @name)
+(enum_item name: (_) @name)
+(enum_variant name: (_) @name)
+(trait_item name: (_) @name)
+(type_item name: (_) @name)
+(const_item name: (_) @name)
+(static_item name: (_) @name)
+(mod_item name: (_) @name)
+(macro_definition name: (_) @name)
 '''

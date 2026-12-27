@@ -2,8 +2,8 @@
 
 Two [pre-commit](https://pre-commit.com) hooks for better commits and better commit messages, from
 people and from AI coding agents: one checks the message, and one the code, against the style of the
-Linux kernel. The code may be in Python, and a project can [add other languages](#other-languages)
-in its settings.
+Linux kernel. The code may be in C, C++, Java, Python or Rust, and a project can
+[add other languages](#other-languages) in its settings.
 
 ## Before and after
 
@@ -63,8 +63,9 @@ pre-commit install
 The first line of the file makes this command install the `commit-msg` hook too, which it does not
 do by itself. In a repository that uses pre-commit already, add that line and run the command again.
 
-`kernel-commit-msg` works in a repository of any language. `kernel-code-style` reads Python, and each
-language that you add; it passes over all other files. Each hook works without the other.
+`kernel-commit-msg` works in a repository of any language. `kernel-code-style` reads C, C++, Java,
+Python and Rust, and each language that you add; it passes over all other files. Each hook works
+without the other.
 
 pre-commit keeps the two commands to itself. To run them by hand too, install them with
 [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io):
@@ -111,7 +112,7 @@ revert are left alone. So are trailers such as `Co-authored-by` and `Assisted-by
 
 `kernel-code-style` checks the code that a commit adds. Code that was there before is left alone:
 only the added lines count, and the functions that are new or grow further past a limit. The checks
-are the same for every language.
+are the same for every language, but for the two that say so.
 
 | Check | What it asks for |
 | --- | --- |
@@ -119,12 +120,12 @@ are the same for every language.
 | `deep-indentation` | A function has at most 3 levels of indentation. |
 | `many-locals` | A function has at most 10 local variables. |
 | `chained-assignment` | One assignment to a line, so no `a = b = 0`. |
-| `mixed-case` | Names in lower case: `get_thing`, not `getThing`. Names of classes are left alone. |
+| `mixed-case` | Names in lower case: `get_thing`, not `getThing`. Names of classes are left alone. Not for Java, whose own library has its names in mixed case. |
 | `retired-term` | No "slave", "blacklist" or "whitelist" in names, comments and strings. |
 | `contraction` | No "dont" in comments, docstrings and strings. |
 | `modeline` | No settings of an editor in comments. |
 | `section-number`, `untracked-file`, `chat-leftover` | As in a message, for comments and docstrings. |
-| `unreadable` | Most of the file can be read as what its name says it is. |
+| `unreadable` | Most of the file can be read as what its name says it is. Not for C and C++, where macros hide much of a file. |
 
 ## Use with AI coding agents
 
@@ -273,8 +274,8 @@ Have pre-commit install the grammar with the hook, in the version you wrote the 
 By hand that is `--with tree-sitter-go==0.25.0`, after `uv tool install` or `uvx`.
 
 [`languages.toml`](src/kernel_style_hooks/languages.toml) explains each key and each word of a
-query, and holds the table of Python, which is made in the same way. To see what a grammar calls the
-parts of your code, paste some of it into tree-sitter's
+query, and holds the five languages that are built in, which are made in the same way. To see what a
+grammar calls the parts of your code, paste some of it into tree-sitter's
 [playground](https://tree-sitter.github.io/tree-sitter/7-playground.html).
 
 A table with the name of a built-in language changes that one: `files = ["*.pyi"]` under
@@ -290,9 +291,11 @@ A table with the name of a built-in language changes that one: `files = ["*.pyi"
 - [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`) are refused, since the
   kernel puts the part of the tree there. Put `subject-prefix` in `disable` to keep them, and the
   other checks still work.
-- Syntax that is newer than the grammar is not known. What cannot be read is passed over, and the
-  rest is checked.
-- pre-commit downloads about 75 MB once, most of it for spaCy, and keeps 280 MB on the disk. After
+- Code is read without a compiler, so a macro is not expanded, and syntax that is newer than the
+  grammar is not known. What cannot be read is passed over, and the rest is checked. Of the
+  functions with six lines or more in 4,800 files of well-known projects, about 97% in C, C++ and
+  Rust were measured, and all in Java.
+- pre-commit downloads about 72 MB once, most of it for spaCy, and keeps 270 MB on the disk. After
   that the hooks need no network. Each takes about a second, and `kernel-code-style` a fifth of that
   for a commit without code. These numbers are from Linux with Python 3.13.
 - pre-commit runs hooks with its own Python. If that is older than 3.11, add

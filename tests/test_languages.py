@@ -12,6 +12,117 @@ from kernel_style_hooks.languages import Languages, Module
 NOWHERE = Path("/nowhere")
 # A program in each language, and what is measured of its functions: the line each begins on, its
 # lines, its levels and its local variables.
+C = """\
+struct node *find(struct node *list, int key)
+{
+	struct node *at, *last = NULL;
+	int count = 0;
+
+	list_for_each(at, list) {
+		if (at->key == key) {
+			return at;
+		} else if (at->key > key) {
+			do {
+				count++;
+			} while (count < key);
+		} else {
+			key = 0;
+		}
+	}
+	switch (count) {
+	case 0:
+		for (int i = 0; i < key; i++)
+			last = at;
+	}
+	if (last) return last;
+	return NULL;
+}
+"""
+CPP = """\
+namespace text {
+class Parser : public Base {
+public:
+    explicit Parser(std::string text) : text_(std::move(text)) {}
+    ~Parser() = default;
+    int read(int limit) const;
+private:
+    std::string text_;
+};
+
+int Parser::read(int limit) const {
+    auto [first, rest] = split(text_);
+    const auto &whole = text_;
+    int total = 0, *at = &total;
+    for (const auto &word : rest) {
+        if (word.empty()) {
+            continue;
+        } else if (limit > 0) {
+            while (limit--) total++;
+        }
+    }
+    try {
+        each(rest, [&](int value) {
+            int twice = value * 2;
+            total += twice;
+        });
+    } catch (const std::exception &error) {
+        return -1;
+    }
+    return total;
+}
+}  // namespace text
+"""
+JAVA = """\
+package text;
+
+public class Parser {
+    private final String text;
+
+    public Parser(String text) {
+        this.text = text;
+    }
+
+    int read(int limit) throws IOException {
+        int total = 0, left = limit;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) {
+                continue;
+            } else if (limit > 0) {
+                while (left-- > 0) {
+                    total++;
+                }
+            }
+        }
+        try (Reader reader = open()) {
+            switch (total) {
+                case 0:
+                    each(value -> {
+                        int twice = value * 2;
+                        return twice;
+                    });
+            }
+        } catch (IOException error) {
+            return -1;
+        }
+        return total;
+    }
+
+    record Pair(int first, int rest) {
+        Runnable task() {
+            return new Runnable() {
+                @Override
+                public void run() {
+                    int count = first;
+                }
+            };
+        }
+
+        Pair {
+            rest = 1;
+        }
+    }
+}
+"""
 PYTHON = """\
 @decorated
 def read(a, b, *rest, key=None):
@@ -42,7 +153,69 @@ class Parser:
                         if y:
                             return 1
 """
+RUST = """\
+/// Reads words.
+impl<T: Read> Parser<T> {
+    fn read(&mut self, limit: usize) -> Result<usize> {
+        let mut total = 0;
+        let (first, rest) = self.split()?;
+        let Some(last) = rest.last() else { return Ok(0) };
+        for word in rest {
+            if word.is_empty() {
+                continue;
+            } else if limit > 0 {
+                while let Some(item) = word.next() {
+                    total += item;
+                }
+            }
+        }
+        let twice = |value: usize| {
+            let doubled = value * 2;
+            doubled
+        };
+        match total {
+            0 => return Ok(1),
+            MAX => {
+                total -= 1;
+            }
+            other => total = other,
+        }
+        let Point { x, y: height } = self.at;
+        Ok(total)
+    }
+}
+
+mod tests {
+    #[test]
+    fn reads() {
+        fn inner() {}
+        inner()
+    }
+}
+"""
 PROGRAMS = [
+    ("m.c", C, {"find": (1, 24, 4, 4)}),
+    ("m.c", "int f(int a){\n\tint b = a;\n\treturn b;\n}\n", {"f": (1, 4, 1, 1)}),
+    (
+        "m.cpp",
+        CPP,
+        {
+            "text.Parser.Parser": (4, 1, 0, 0),
+            "text.Parser.~Parser": (5, 1, 0, 0),
+            "text.Parser::read": (11, 21, 3, 7),
+        },
+    ),
+    (
+        "M.java",
+        JAVA,
+        {
+            "Parser.Parser": (6, 3, 1, 0),
+            "Parser.read": (10, 24, 4, 6),
+            "Parser.Pair.task": (36, 8, 1, 0),
+            "Parser.Pair.task.run": (39, 3, 1, 1),
+            "Parser.Pair.Pair": (45, 3, 1, 0),
+        },
+    ),
     (
         "m.py",
         PYTHON,
@@ -53,9 +226,45 @@ PROGRAMS = [
             "Parser.nest.inner": (26, 3, 2, 0),
         },
     ),
+    (
+        "m.rs",
+        RUST,
+        {
+            "Parser<T>.read": (3, 27, 4, 11),
+            "tests.reads": (34, 4, 1, 1),
+            "tests.reads.inner": (35, 1, 0, 0),
+        },
+    ),
 ]
 # The statements that have a block, each with {} for the one in question. A block before that is
 # on one line with its statement, and so is no level.
+IN_C = [
+    "if (a) {}",
+    "if (a) f(a); else {}",
+    "for (;;) {}",
+    "while (a) {}",
+    "do {} while (a);",
+    "switch (a) {}",
+    "a = ({});",
+    "f(a); {}",
+]
+IN_CPP = ["for (int b : a) {}", "try {} catch (...) { }", "try { } catch (...) {}", "[] {};"]
+IN_JAVA = [
+    "if (a) {}",
+    "if (a) f(a); else {}",
+    "for (;;) {}",
+    "for (int b : a) {}",
+    "while (a) {}",
+    "do {} while (a);",
+    "switch (a) {}",
+    "try {} finally { }",
+    "try (A b = a) {}",
+    "try { } catch (E b) {}",
+    "try { } finally {}",
+    "synchronized (a) {}",
+    "f(() -> {});",
+    "{}",
+]
 IN_PYTHON = [
     "if a:{}",
     "if a: pass\nelif a:{}",
@@ -68,13 +277,105 @@ IN_PYTHON = [
     "try: pass\nfinally:{}",
     "match a:\n    case b:{}",
 ]
+IN_RUST = ["if a {}", "if a { } else {}", "for b in a {}", "loop {}", "match a {\n_ => {}\n}", "{}"]
 BLOCKS = [
+    ("m.c", "void f(int a)\n{\n%s\n}\n", "{\n}", IN_C),
+    ("m.cpp", "void f(int a)\n{\n%s\n}\n", "{\n}", IN_C + IN_CPP),
+    ("M.java", "class M { void f(int a) {\n%s\n} }\n", "{\n}", IN_JAVA),
     ("m.py", "def f(a):\n%s\n", f"\n{' ' * 12}pass", IN_PYTHON),
+    ("m.rs", "fn f(a: A) {\n%s\n}\n", "{\n}", IN_RUST),
 ]
 # Every way a language has to say something, to define a name and to bind one. Its texts are the
 # numbers up to four, in their order; the names that are defined, those that each function binds,
 # and the lines with two assignments follow.
 WAYS = [
+    (
+        "m.c",
+        """\
+        #include "a file.h"
+        #define LIMIT 1
+        #define TWICE(x) ((x) * 2)
+        typedef long count;  // one
+        struct node { struct node *next; };
+        union word { int whole; };
+        enum color { RED };
+        /* two */
+        int **find(struct node *list)
+        {
+            int length[LIMIT], *at, last = at = "three";
+            last = at = L"four";
+        }
+        """,
+        "LIMIT TWICE count node next word whole color RED find list length at last",
+        {"find": "length at last"},
+        [11, 12],
+    ),
+    (
+        "m.cpp",
+        """\
+        #include "a file.h"
+        #define LIMIT 1
+        #define TWICE(x) ((x) * 2)
+        using Word = int;  // one
+        typedef int count;
+        template <class T> concept Small = sizeof(T) < LIMIT;
+        union Either { int whole; int &same; };
+        enum Color { RED };
+        /* two */
+        namespace text {
+        class Parser { };
+        struct Node {
+            int &f(int given, int &other) {
+                auto [first, second] = given;
+                int &alias = given, *at, last = at = "three";
+                last = at = R"(four)";
+            }
+            int *g() { }
+            int **h() { }
+        };
+        }
+        """,
+        "LIMIT TWICE Word count Small Either whole same Color RED text Parser Node"
+        " f given other first second alias at last g h",
+        {"text.Node.f": "first second alias at last", "text.Node.g": "", "text.Node.h": ""},
+        [15, 16],
+    ),
+    (
+        "M.java",
+        """\
+        @interface Marker { }  // one
+        interface Reader { default int size() { } }
+        enum Color { RED; int code() { } }
+        /* two */
+        record Pair(int first) { Pair { } }
+        class Parser {
+            int at;
+            int f(int given, int... rest) {
+                int last = at = "three";
+                last = at = \"""
+                    four\""";
+                for (int each : rest) { }
+                try (Reader in = open()) { } catch (IOException error) { }
+                if (given instanceof String text) { }
+                switch (given) { case String word -> 1; case Pair(int left) -> 2; }
+                Runnable task = new Runnable() {
+                    int count;
+                    public void run() { }
+                };
+            }
+        }
+        """,
+        "Marker Reader size Color RED code Pair first Parser at f given rest last each in error"
+        " text word left task count run",
+        {
+            "Reader.size": "",
+            "Color.code": "",
+            "Pair.Pair": "",
+            "Parser.f": "last each in error text word left task",
+            "Parser.f.run": "",
+        },
+        [9, 10],
+    ),
     (
         "m.py",
         """\
@@ -110,6 +411,48 @@ WAYS = [
             "Parser.f.inner": "",
         },
         [7, 10],
+    ),
+    (
+        "m.rs",
+        """\
+        /* one */
+        mod text { }
+        const LIMIT: u8 = 1;
+        static TOTAL: u8 = 1;
+        type Word = u8;
+        union Either { whole: u8 }
+        struct Node { next: u8 }
+        enum Color { Red }
+        macro_rules! twice { () => { } }
+        trait Read {
+            fn size(&self);  // two
+            fn f(&self, given: u8, (left, right): (u8, u8)) {
+                let given = "three";
+                let (first, MAX) = b"bytes";
+                if let second = r"four" { }
+                for third in given { }
+                let [fourth] = given;
+                let Some(fifth) = given;
+                let (sixth | 1) = given;
+                let ref seventh = given;
+                let Some(mut eighth) = given;
+                let &ninth = given;
+                let Node { next: tenth, other } = given;
+                match given { eleventh @ 1 => 1, twelfth => 2 }
+                let closure = |(inside, _)| inside;
+                fn inner() { }
+            }
+        }
+        """,
+        "text LIMIT TOTAL Word Either whole Node next Color Red twice Read size f given left right"
+        " given first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth"
+        " closure inside inner",
+        {
+            "Read.f": "first second third fourth fifth sixth seventh eighth ninth tenth other"
+            " eleventh twelfth closure inner",
+            "Read.f.inner": "",
+        },
+        [],
     ),
 ]
 
@@ -185,6 +528,42 @@ def test_the_texts_of_a_file_are_told_apart() -> None:
         (8, "docstring", "One"),
         (8, "docstring", "more"),
     ]
+
+
+# What cannot be read
+
+
+def test_a_function_whose_last_brace_is_hidden_is_not_measured() -> None:
+    source = """\
+        void broken(void)
+        {
+            if (x) {
+        }
+
+        void whole(void)
+        {
+            return;
+        }
+    """
+    assert measures("m.c", dedent(source)) == {"broken.whole": (6, 4, 1, 0)}
+
+
+def test_the_name_of_a_function_is_on_one_line() -> None:
+    long = (
+        "std::enable_if_t<\n    is_one_of<Type, First, Second, Third, Fourth, Fifth, Sixth>, Type>"
+    )
+    source = f"INLINE CONST {long}\nTable<Type>::read(int a)\n{{\n    return a;\n}}\n"
+    (name,) = measures("m.cpp", source)
+    assert "\n" not in name and len(name) <= 100
+
+
+def test_a_header_is_in_the_language_that_reads_most_of_it() -> None:
+    for source, language in (
+        ("static void *ops(struct key *new)\n{\n\treturn new->ops;\n}\n", "c"),
+        ("class Parser {\npublic:\n    int read();\n};\n", "cpp"),
+    ):
+        module = read("m.h", source)
+        assert module is not None and module.language == language
 
 
 def test_a_script_is_in_the_language_of_its_interpreter() -> None:

@@ -36,7 +36,7 @@ summary-case = "any"
 # The most lines a function may have, from its name to its end: two screens of 24 lines.
 function-lines = 48
 # The most levels of indentation in a function. Its body is the first level, and each block in
-# it is one more; the cases of a `match` are on its own level.
+# it is one more; the cases of a `match` or a `switch` are on its own level.
 function-levels = 3
 # The most local variables a function may have; its parameters and `_` are not counted.
 function-locals = 10
@@ -44,7 +44,8 @@ function-locals = 10
 # Files kernel-code-style does not read, as patterns of their paths from the root.
 exclude = [
     "vendor/*", "*/vendor/*", "_vendor/*", "*/_vendor/*", "third_party/*", "*/third_party/*",
-    "*_pb2.py", "*_pb2_grpc.py",
+    "third-party/*", "*/third-party/*", "3rdparty/*", "*/3rdparty/*",
+    "*_pb2.py", "*_pb2_grpc.py", "*.pb.cc", "*.pb.h",
 ]
 
 # Names in mixed case that code defines because another library asks for them: those of the

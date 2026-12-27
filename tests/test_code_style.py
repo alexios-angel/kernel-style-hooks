@@ -107,6 +107,49 @@ def test_a_problem_is_found_on_its_line(checker: Checker) -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("path", "source", "said"),
+    [
+        ("m.c", "/*\n * It is kept, or\n * it isnt.\n */\n", {("contraction", 3)}),
+        ("m.c", 'char *name = "it isnt\\n";\n', {("contraction", 1)}),
+        ("m.c", '#include "slave.h"\n', set()),
+        ("m.c", "#define WHITELIST 1\n", {("retired-term", 1)}),
+        ("m.c", "enum mode {\n\tMASTER,\n\tSLAVE,\n};\n", {("retired-term", 3)}),
+        ("m.c", "int f(void)\n{\n\treturn slave->id;\n}\n", set()),
+        ("m.c", "int getName(void);\n", {("mixed-case", 1)}),
+        ("m.c", "void f(void)\n{\n\ta = b = 0;\n}\n", {("chained-assignment", 3)}),
+        ("m.cpp", 'auto name = R"(it\nisnt)";\n', {("contraction", 2)}),
+        ("m.cpp", "namespace a {\nusing Blacklist = int;\n}\n", {("retired-term", 2)}),
+        ("m.cpp", "// vim: set ts=4:\nint a;\n", {("modeline", 1)}),
+        ("m.cpp", "struct Name {\n    int getName() const;\n};\n", {("mixed-case", 2)}),
+        ("M.java", "/** See PLAN.md. */\nclass M {}\n", {("untracked-file", 1)}),
+        (
+            "M.java",
+            'class M {\n    String a = """\n        isnt\n        """;\n}\n',
+            {("contraction", 3)},
+        ),
+        ("M.java", "import a.Whitelist;\nenum M { SLAVE }\n", {("retired-term", 2)}),
+        (
+            "M.java",
+            "class M {\n    int getName() { return a = b = 0; }\n}\n",
+            {("chained-assignment", 2)},
+        ),
+        ("m.rs", "//! It is kept, or\n//! it isnt.\n", {("contraction", 2)}),
+        (
+            "m.rs",
+            'const A: &[u8] = b"it isnt";\nconst B: &str = r"it isnt";\n',
+            {("contraction", 2)},
+        ),
+        ("m.rs", "use other::whitelist;\nstruct Slave;\n", {("retired-term", 2)}),
+        ("m.rs", "fn getName() {}\n", {("mixed-case", 1)}),
+    ],
+)
+def test_other_languages_are_held_to_the_same_style(
+    checker: Checker, path: str, source: str, said: set[tuple[str, int]]
+) -> None:
+    assert found(checker, source, path) == said
+
+
 # Functions
 
 
@@ -159,6 +202,8 @@ def test_a_file_that_is_something_else_is_said_once(checker: Checker) -> None:
     (problem,) = checker.problems("m.py", b"<html>\n<p>It isnt Python.</p>\n</html>\n")
     said = "most of this cannot be read as python; correct or exclude it"
     assert str(problem) == f"m.py:1: unreadable: {said}"
+    # What macros hide of a file in C is no fault of its own.
+    assert found(checker, "@@ %% @@ %%\n@@ %% @@\n", "m.c") == set()
 
 
 # Settings
@@ -209,6 +254,15 @@ def test_a_staged_change_is_held_to_the_style_where_it_adds(project: Project) ->
     project.commit("change m")
     assert checked(project, staged=True) == []
     assert checked(project, since="HEAD~1") == problems
+
+
+def test_a_long_function_is_not_taken_for_a_short_one_of_its_name(project: Project) -> None:
+    long = "    void f() {\n" + "        g();\n" * 50 + "    }\n"
+    short = "    void f(int a) {\n    }\n"
+    project.stage("M.java", f"class M {{\n{long}{short}}}\n")
+    project.commit("add M")
+    project.stage("M.java", f"class M {{\n{long}{short}    int slave;\n}}\n")
+    assert checked(project, staged=True) == [("M.java", 56, "retired-term")]
 
 
 def test_a_change_without_code_does_not_wait_for_the_model_of_english(project: Project) -> None:

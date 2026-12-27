@@ -10,7 +10,7 @@ What carries over are short functions, with few local variables and few levels o
 one assignment to a line; names in lower case; and comments, docstrings and strings that say
 things plainly and do not point to what the reader does not have.
 
-It reads Python, and each language that a project adds in its settings.
+It reads C, C++, Java, Python and Rust, and each language that a project adds in its settings.
 
 A change is held to the style only where it adds to the code: on the lines it adds, and in the
 functions it adds or makes longer, deeper or fuller than they were. The exit status is 0
