@@ -29,9 +29,11 @@ trailers = [
 # subsystems differ.
 summary-case = "any"
 
-# Python code
+# Code
 
-# The most lines a function may have, from its `def` to its end: two screens of 24 lines.
+# languages.toml holds the tables of the languages that are read, and says how to add one.
+
+# The most lines a function may have, from its name to its end: two screens of 24 lines.
 function-lines = 48
 # The most levels of indentation in a function. Its body is the first level, and each block in
 # it is one more; the cases of a `match` are on its own level.

@@ -1,0 +1,105 @@
+# The languages kernel-code-style reads, and the reference of how to add one.
+#
+# A project adds a language in its own settings, as one more table [languages.<name>] with these
+# keys, and changes one of those here in the same way:
+#
+#   files         Patterns of the paths of its files. Where a file fits those of two languages, as
+#                 a header of C or C++ does, the one that can read most of it is taken, and the
+#                 later one if both read it equally well.
+#   interpreters  What runs a file of it that has no extension, as its first line names it: "sh"
+#                 for #!/bin/sh. Without the digits of a version.
+#   grammar       The package with its tree-sitter grammar, tree_sitter_go for tree-sitter-go. The
+#                 function that gives the grammar follows a colon if its name is not "language":
+#                 "tree_sitter_typescript:language_tsx".
+#   disable       Checks that do not fit the language, by name.
+#   query         What in its syntax the checks speak of: a query of tree-sitter, whose patterns
+#                 are described in https://tree-sitter.github.io/tree-sitter/using-parsers/queries/
+#
+# A pattern of the query captures a piece of the syntax under one of these names. A language needs
+# only those it has something for. Where two patterns capture the same piece, the first one counts
+# first, so put those of functions, scopes and parameters before those of names:
+#
+#   @comment      A comment.
+#   @docstring    A string that documents the code, as in Python.
+#   @string       What stands between the quotes of any other string.
+#   @skip         A text that is not read, if this pattern goes before the others that capture it.
+#   @name         A name that the code defines, and so could change.
+#   @chained      An assignment to more than one name at once.
+#   @function     A function, whose name the same pattern captures as @function.name. It is as long
+#                 as the lines from its name to its end.
+#   @level        A block that is indented by one more: the body of a function, of a loop, of a
+#                 condition. One that shares its line with what is before it is not counted.
+#   @local        A name that a function binds.
+#   @parameters   Where the names stand that a function has from outside. They are not counted
+#                 as its local variables, even if it binds them again.
+#   @scope        What has names of its own, such as a class. What is bound in it does not count
+#                 for the function around it. The name of a scope, which is @scope.name in the same
+#                 pattern, goes in front of the names of the functions in it.
+#
+# A capture that begins with an underscore is only for the predicates of its pattern.
+
+[languages.python]
+files = ["*.py", "*.pyw", "*.wsgi"]
+interpreters = ["python"]
+grammar = "tree_sitter_python"
+query = '''
+(comment) @comment
+((string (string_start) @_start (string_content) @skip) (#match? @_start "[bB]"))
+; A string that is a statement of its own is documentation.
+(expression_statement (string (string_content) @docstring))
+(expression_statement (concatenated_string (string (string_content) @docstring)))
+(string_content) @string
+
+(function_definition name: (_) @function.name) @function
+(parameters) @parameters
+(global_statement) @parameters
+(nonlocal_statement) @parameters
+(class_definition name: (_) @scope.name) @scope
+(for_in_clause left: (_) @scope)
+(lambda_parameters) @scope
+
+(function_definition body: (_) @level)
+(if_statement consequence: (_) @level)
+(elif_clause consequence: (_) @level)
+(else_clause body: (_) @level)
+(for_statement body: (_) @level)
+(while_statement body: (_) @level)
+(with_statement body: (_) @level)
+(try_statement body: (_) @level)
+(except_clause (block) @level)
+(finally_clause (block) @level)
+; The cases of a `match` are on its own level.
+(case_clause consequence: (_) @level)
+
+(assignment left: (identifier) @name @local)
+(augmented_assignment left: (identifier) @name @local)
+(named_expression name: (identifier) @name @local)
+(for_statement left: (identifier) @name @local)
+(for_in_clause left: (identifier) @name)
+(pattern_list (identifier) @name @local)
+(tuple_pattern (identifier) @name @local)
+(list_pattern (identifier) @name @local)
+(list_splat_pattern (identifier) @name @local)
+(dictionary_splat_pattern (identifier) @name)
+(as_pattern_target (identifier) @name @local)
+(as_pattern_target (tuple (identifier) @name @local))
+(function_definition name: (_) @name @local)
+(class_definition name: (_) @name @local)
+(type_alias_statement left: (type (identifier) @name))
+(parameters (identifier) @name)
+(lambda_parameters (identifier) @name)
+(default_parameter name: (identifier) @name)
+(typed_parameter (identifier) @name)
+(typed_default_parameter name: (identifier) @name)
+(global_statement (identifier) @local)
+(nonlocal_statement (identifier) @local)
+; A name that is imported is bound here, and defined elsewhere.
+(import_statement name: (dotted_name . (identifier) @local))
+(import_from_statement name: (dotted_name (identifier) @local))
+(aliased_import alias: (identifier) @local)
+; The attributes that a class defines. One of another object was named by somebody else.
+((assignment left: (attribute object: (identifier) @_self attribute: (_) @name))
+ (#any-of? @_self "self" "cls"))
+
+(expression_statement (assignment right: (assignment)) @chained)
+'''

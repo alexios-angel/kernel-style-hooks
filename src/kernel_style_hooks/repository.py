@@ -7,6 +7,7 @@ import os
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
+from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
@@ -76,6 +77,16 @@ def staged(repo: pygit2.Repository) -> pygit2.Diff:
 def stem(name: str) -> str:
     """A file's name without its extensions: "lexer" for lexer.test.py, ".gitignore" as it is."""
     return name[:1] + name[1:].partition(".")[0]
+
+
+@dataclass(frozen=True)
+class Edit:
+    """What a change does to one file: the text before, None where there was no such file, the
+    text after, and the lines it adds."""
+
+    before: bytes | None
+    after: bytes
+    added: set[int]
 
 
 class Change:

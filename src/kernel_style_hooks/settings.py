@@ -1,4 +1,5 @@
-"""The settings: the defaults in defaults.toml, and what a project changes of them.
+"""The settings: the defaults in defaults.toml and languages.toml, and what a project changes of
+them.
 
 A project keeps its own in one place at the root of its repository: the table
 [tool.kernel-style-hooks] of pyproject.toml, or a file .kernel-style.toml. Whatever is wrong
@@ -6,13 +7,15 @@ with them is a `SettingsError`, which says in one line where it is.
 """
 
 import difflib
+import fnmatch
 import re
 import tomllib
+from collections.abc import Callable
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from kernel_style_hooks.cli import UsageError
 
@@ -39,6 +42,9 @@ CODE_CHECKS = (
     "mixed-case",
     "unreadable",
 )
+
+# What runs a script, by its first line: "python" of "#!/usr/bin/env -S python3.12 -I".
+INTERPRETER = re.compile(rb"#! *(?:\S*/)?(?:env +(?:-\S+ +)*(?:\S*/)?)?([A-Za-z_+-]+)")
 
 # A pattern of what prose may not say: a text read word by word, or one for spaCy's Matcher.
 Pattern = str | list[dict[str, Any]]
@@ -87,9 +93,21 @@ class Rule(Table):
     numbered: bool = False
 
 
+class Language(Table):
+    """A language of code; languages.toml says what each key is for."""
+
+    files: list[str]
+    interpreters: list[str] = []
+    # Only a package with a grammar: a project's settings may come from somebody else.
+    grammar: str = Field(pattern=r"^tree_sitter_\w+(:\w+)?$")
+    query: str
+    disable: list[str] = []
+
+
 class Settings(Table):
     """Every setting; defaults.toml says what each is for."""
 
+    languages: dict[str, Language]
     disable: list[str]
     exempt: dict[str, list[str]]
     subject_length: int
@@ -113,10 +131,26 @@ class Settings(Table):
     @model_validator(mode="after")
     def names_known_checks(self) -> Self:
         known = [*MESSAGE_CHECKS, *CODE_CHECKS, *(rule.name for rule in self.rules)]
-        for name in [*self.disable, *self.exempt]:
+        by_language = (name for each in self.languages.values() for name in each.disable)
+        for name in [*self.disable, *self.exempt, *by_language]:
             if name not in known:
                 raise ValueError(f'there is no check "{name}"{instead(name, known)}')
         return self
+
+    def languages_of(self, path: str, read: Callable[[], bytes]) -> list[str]:
+        """The languages a file may be in: those that have files of its name or, where that has
+        no extension, those whose interpreter the first line names, for which it is read."""
+        named = [name for name, each in self.languages.items() if fits(path, each.files)]
+        if named or "." in path.rpartition("/")[2]:
+            return named
+        found = INTERPRETER.match(read())
+        program = found[1].decode() if found else ""
+        return [name for name, each in self.languages.items() if program in each.interpreters]
+
+
+def fits(path: str, globs: list[str]) -> bool:
+    """Whether one of some patterns fits a path."""
+    return any(fnmatch.fnmatch(path, glob) for glob in globs)
 
 
 def instead(wrong: str, known: list[str]) -> str:
@@ -126,7 +160,12 @@ def instead(wrong: str, known: list[str]) -> str:
 
 
 def built_in() -> dict[str, Any]:
-    return tomllib.loads(files("kernel_style_hooks").joinpath("defaults.toml").read_text("utf-8"))
+    package = files("kernel_style_hooks")
+    names = ("defaults.toml", "languages.toml")
+    defaults, languages = (
+        tomllib.loads(package.joinpath(each).read_text("utf-8")) for each in names
+    )
+    return defaults | languages
 
 
 def read_table(path: Path) -> dict[str, Any]:
@@ -140,12 +179,14 @@ def read_table(path: Path) -> dict[str, Any]:
 
 
 def merged(default: dict[str, Any], own: dict[str, Any]) -> dict[str, Any]:
-    """The defaults with a project's own settings: one value replaces the other, and a list
-    adds to it. A rule replaces the built-in one it has the name of."""
+    """The defaults with a project's own settings: one value replaces the other, and a list or
+    a table adds to it. A rule replaces the built-in one it has the name of."""
     whole = default | own
     for key, value in own.items():
         if isinstance(value, list) and isinstance(default.get(key), list):
             whole[key] = value + default[key]
+        elif isinstance(value, dict) and isinstance(default.get(key), dict):
+            whole[key] = merged(default[key], value)
     if isinstance(own.get("rules"), list):
         taken = [rule.get("name") for rule in own["rules"] if isinstance(rule, dict)]
         kept = [rule for rule in default["rules"] if rule["name"] not in taken]
@@ -154,12 +195,14 @@ def merged(default: dict[str, Any], own: dict[str, Any]) -> dict[str, Any]:
 
 
 def explained(error: ValidationError) -> str:
-    """The first thing pydantic found wrong with a project's settings, in one line."""
-    first = error.errors()[0]
+    """The first thing pydantic found wrong with a project's settings, in one line. An unknown
+    key goes before one that is missing, which it may be a misspelling of."""
+    first = min(error.errors(), key=lambda each: each["type"] != "extra_forbidden")
     # Deeper than four steps are only the names pydantic gives the members of a union.
     where = [f"entry {at + 1}" if isinstance(at, int) else str(at) for at in first["loc"][:4]]
     if first["type"] == "extra_forbidden":
-        table = {"rules": Rule, "prefixes": Prefix}.get(where[0], Settings)
+        tables = {"rules": Rule, "prefixes": Prefix, "languages": Language}
+        table = tables.get(where[0], Settings)
         known = [field.alias or name for name, field in table.model_fields.items()]
         where[-1] = f'unknown key "{where[-1]}"{instead(where[-1], known)}'
         return ": ".join(where)

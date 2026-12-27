@@ -1,21 +1,22 @@
 [project]
 name = "kernel-style-hooks"
 version = "1.0.0"
-description = "pre-commit hooks that hold commit messages and Python code to the Linux kernel's style"
+description = "pre-commit hooks that hold commit messages and code to the Linux kernel's style"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Alexios Angel" }]
-# The Python versions that spaCy, pygit2 and libcst all have ready-made wheels for.
+# The Python versions that spaCy, pygit2 and tree-sitter all have ready-made wheels for.
 requires-python = ">=3.11,<3.16"
 dependencies = [
     "gitlint-core>=0.19.1,<0.20",
-    "libcst>=1.9,<2; sys_platform != 'darwin' or platform_machine != 'x86_64'",
-    # The last release with a wheel for a Mac with an Intel processor.
-    "libcst==1.8.6; sys_platform == 'darwin' and platform_machine == 'x86_64'",
     "pydantic>=2.10,<3",
     "pygit2>=1.21,<2",
     "spacy>=3.8.21,<3.9",
+    "tree-sitter>=0.27,<0.28",
+    # The queries in languages.toml are written for these grammars; another version of one may
+    # give a part of the syntax another name.
+    "tree-sitter-python==0.25.0",
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
 ]
 
@@ -24,7 +25,14 @@ kernel-commit-msg = "kernel_style_hooks.commit_msg:main"
 kernel-code-style = "kernel_style_hooks.code_style:main"
 
 [dependency-groups]
-dev = ["pre-commit>=4", "pytest>=9", "ruff>=0.17", "ty>=0.0.1"]
+dev = [
+    "pre-commit>=4",
+    "pytest>=9",
+    "ruff>=0.17",
+    # The language that the README adds as an example.
+    "tree-sitter-go==0.25.0",
+    "ty>=0.0.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]

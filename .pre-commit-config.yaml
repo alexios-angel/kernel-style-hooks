@@ -22,10 +22,10 @@ repos:
         types: [python]
         pass_filenames: false
       - id: kernel-code-style
-        name: Python in the Linux kernel's style
+        name: code in the Linux kernel's style
         entry: uv run kernel-code-style check --staged
         language: system
-        types: [python]
+        types: [text]
         require_serial: true
       - id: kernel-commit-msg
         name: commit message in the Linux kernel's style

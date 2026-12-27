@@ -1,8 +1,9 @@
 # kernel-style-hooks
 
 Two [pre-commit](https://pre-commit.com) hooks for better commits and better commit messages, from
-people and from AI coding agents: one checks the message, and one the Python code, against the
-style of the Linux kernel.
+people and from AI coding agents: one checks the message, and one the code, against the style of the
+Linux kernel. The code may be in Python, and a project can [add other languages](#other-languages)
+in its settings.
 
 ## Before and after
 
@@ -62,8 +63,8 @@ pre-commit install
 The first line of the file makes this command install the `commit-msg` hook too, which it does not
 do by itself. In a repository that uses pre-commit already, add that line and run the command again.
 
-`kernel-commit-msg` works in a repository of any language. `kernel-code-style` reads Python; leave
-its line out if you have none. Each hook works without the other.
+`kernel-commit-msg` works in a repository of any language. `kernel-code-style` reads Python, and each
+language that you add; it passes over all other files. Each hook works without the other.
 
 pre-commit keeps the two commands to itself. To run them by hand too, install them with
 [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io):
@@ -108,8 +109,9 @@ this project's own.
 Comments, the diff of `git commit -v`, the message of a merge, and the subject git writes for a
 revert are left alone. So are trailers such as `Co-authored-by` and `Assisted-by`.
 
-`kernel-code-style` checks the Python that a commit adds. Code that was there before is left alone:
-only the added lines count, and the functions that are new or grow further past a limit.
+`kernel-code-style` checks the code that a commit adds. Code that was there before is left alone:
+only the added lines count, and the functions that are new or grow further past a limit. The checks
+are the same for every language.
 
 | Check | What it asks for |
 | --- | --- |
@@ -122,7 +124,7 @@ only the added lines count, and the functions that are new or grow further past 
 | `contraction` | No "dont" in comments, docstrings and strings. |
 | `modeline` | No settings of an editor in comments. |
 | `section-number`, `untracked-file`, `chat-leftover` | As in a message, for comments and docstrings. |
-| `unreadable` | The file is Python that [LibCST](https://libcst.readthedocs.io) can read. |
+| `unreadable` | Most of the file can be read as what its name says it is. |
 
 ## Use with AI coding agents
 
@@ -183,7 +185,7 @@ with 1 when there are problems, and with 2 when they are used wrongly:
 kernel-commit-msg lint [<revisions>...]       check commits, and each one of a range A..B
 kernel-commit-msg lint --message <file>       check the message in a file
 kernel-commit-msg fix <file>                  print a draft put into the style
-kernel-code-style check [<path>...]           check these files, or every Python file
+kernel-code-style check [<path>...]           check these files, or all that git tracks
 kernel-code-style check --staged              check what the staged change adds
 kernel-code-style check --since <revision>    check what was added since a branch or a commit
 ```
@@ -221,6 +223,7 @@ value of the wrong type, is an error that says which one it is.
 | `subject-length`, `body-width` | The most characters in a subject and in a line of the body: 75 and 75. |
 | `summary-case` | `"lower"`, `"upper"` or `"any"`, which is the default. |
 | `function-lines`, `function-levels`, `function-locals` | The limits of a function: 48, 3 and 10. |
+| `languages` | The languages that `kernel-code-style` reads, each a [table of its own](#other-languages). |
 | `prefixes` | The prefix for paths whose folders do not say it. |
 | `silent` | Names of folders and files that say nothing, such as `src`, and are left out of a prefix. |
 | `kinds` | Words that are a kind of change and no prefix, such as `feat`. |
@@ -233,6 +236,50 @@ value of the wrong type, is an error that says which one it is.
 [`defaults.toml`](src/kernel_style_hooks/defaults.toml) holds every default with an explanation, and
 all the rules on prose. Their patterns are those of [spaCy's Matcher][matcher].
 
+### Other languages
+
+A language is a table of the settings. It needs a [tree-sitter](https://tree-sitter.github.io)
+grammar, which most languages have on PyPI, and a query that says what in its syntax is a comment, a
+function or a local variable. This one adds Go:
+
+```toml
+[tool.kernel-style-hooks.languages.go]
+files = ["*.go"]
+grammar = "tree_sitter_go"
+disable = ["mixed-case"]
+query = '''
+(comment) @comment
+[(interpreted_string_literal_content) (raw_string_literal_content)] @string
+
+(function_declaration name: (_) @function.name) @function
+(method_declaration name: (_) @function.name) @function
+(parameter_list) @parameters
+(block) @level
+[(expression_case) (default_case)] @level
+
+(short_var_declaration left: (expression_list (identifier) @name @local))
+(range_clause left: (expression_list (identifier) @name @local))
+(var_spec name: (_) @name @local)
+'''
+```
+
+Have pre-commit install the grammar with the hook, in the version you wrote the query for:
+
+```yaml
+      - id: kernel-code-style
+        additional_dependencies: [tree-sitter-go==0.25.0]
+```
+
+By hand that is `--with tree-sitter-go==0.25.0`, after `uv tool install` or `uvx`.
+
+[`languages.toml`](src/kernel_style_hooks/languages.toml) explains each key and each word of a
+query, and holds the table of Python, which is made in the same way. To see what a grammar calls the
+parts of your code, paste some of it into tree-sitter's
+[playground](https://tree-sitter.github.io/tree-sitter/7-playground.html).
+
+A table with the name of a built-in language changes that one: `files = ["*.pyi"]` under
+`languages.python` adds these files to those it has.
+
 ## Limits
 
 - The hooks read English. A small model of the language looks for the verb of a subject, and it is
@@ -243,13 +290,15 @@ all the rules on prose. Their patterns are those of [spaCy's Matcher][matcher].
 - [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`) are refused, since the
   kernel puts the part of the tree there. Put `subject-prefix` in `disable` to keep them, and the
   other checks still work.
+- Syntax that is newer than the grammar is not known. What cannot be read is passed over, and the
+  rest is checked.
 - pre-commit downloads about 75 MB once, most of it for spaCy, and keeps 280 MB on the disk. After
-  that the hooks need no network, and each takes about a second. These numbers are from Linux with
-  Python 3.13.
+  that the hooks need no network. Each takes about a second, and `kernel-code-style` a fifth of that
+  for a commit without code. These numbers are from Linux with Python 3.13.
 - pre-commit runs hooks with its own Python. If that is older than 3.11, add
   `language_version: python3.13` to both hooks, with a version you have.
-- All that the hooks use has ready-made packages for Linux, macOS and Windows, with two gaps: Python
-  3.15 on a Mac with an Intel processor, and Python 3.11 and 3.13 on Windows for ARM.
+- All that the hooks use has ready-made packages for Linux with glibc, macOS and Windows, on Intel
+  and on ARM processors.
 - A repository in git's SHA-256 format cannot be read, because libgit2 does not support it. The
   hooks say so and refuse the commit.
 - `pre-commit run --all-files` finds nothing with `kernel-code-style`, which looks at what is
@@ -258,7 +307,7 @@ all the rules on prose. Their patterns are those of [spaCy's Matcher][matcher].
 ## Credits and licence
 
 The checks run on [gitlint](https://jorisroovers.com/gitlint/), [spaCy](https://spacy.io) and its
-model `en_core_web_sm`, [LibCST](https://libcst.readthedocs.io),
+model `en_core_web_sm`, [tree-sitter](https://tree-sitter.github.io) and its grammars,
 [pygit2](https://www.pygit2.org) and [Pydantic](https://pydantic.dev).
 
 This project is not affiliated with the Linux kernel project or the Linux Foundation. It follows

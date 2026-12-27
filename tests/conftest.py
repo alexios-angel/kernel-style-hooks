@@ -1,6 +1,7 @@
 """What the tests share: one model of English, and repositories made for a test."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -9,6 +10,14 @@ import pytest
 
 from kernel_style_hooks import settings
 from kernel_style_hooks.checks import Linter
+
+ROOT = Path(__file__).parents[1]
+README = ROOT.joinpath("README.md").read_text("utf-8")
+
+
+def blocks(language: str) -> list[str]:
+    """The blocks of code in the README that are marked with a language."""
+    return re.findall(rf"^```{language}\n(.*?)^```$", README, re.DOTALL | re.MULTILINE)
 
 
 class Project:

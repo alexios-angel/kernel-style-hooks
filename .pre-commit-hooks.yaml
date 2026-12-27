@@ -7,11 +7,12 @@
   minimum_pre_commit_version: 3.2.0
 
 - id: kernel-code-style
-  name: Python in the Linux kernel's style
-  description: Checks the Python a change adds against what carries over of the kernel's style.
+  name: code in the Linux kernel's style
+  description: Checks the code a change adds against what carries over of the kernel's style.
   entry: kernel-code-style check --staged
   language: python
-  types: [python]
+  # The settings of a project say which files are code: they can add a language.
+  types: [text]
   stages: [pre-commit]
   # One process reads the change once, and loads its model of English once.
   require_serial: true

@@ -1,5 +1,7 @@
-"""Tests of the checks of Python code."""
+"""Tests of the checks of code, and of which code a change is held to."""
 
+import subprocess
+import sys
 from argparse import Namespace
 from pathlib import Path
 from textwrap import dedent
@@ -11,7 +13,8 @@ from pygit2.enums import FileMode, ResetMode
 
 from kernel_style_hooks import settings
 from kernel_style_hooks.cli import UsageError
-from kernel_style_hooks.code_style import MEASURES, Checker, Function, problems_in, read
+from kernel_style_hooks.code_checks import MEASURES, Checker
+from kernel_style_hooks.code_style import problems_in
 
 PRINTS = "    print(0)\n"
 DEEP = (
@@ -27,14 +30,10 @@ def checker(tmp_path_factory: pytest.TempPathFactory) -> Checker:
     return Checker(project.repo, settings.load(project.folder))
 
 
-def found(checker: Checker, source: str) -> set[tuple[str, int]]:
-    """The checks that find something in a module's source, each with the line it is on."""
-    problems = checker.problems("m.py", dedent(source).encode())
+def found(checker: Checker, source: str, path: str = "m.py") -> set[tuple[str, int]]:
+    """The checks that find something in the source of a file, each with the line it is on."""
+    problems = checker.problems(path, dedent(source).encode())
     return {(problem.check, problem.line) for problem in problems}
-
-
-def measures(source: str) -> dict[str, Function]:
-    return {function.name: function for function in read(dedent(source).encode()).functions}
 
 
 # Prose
@@ -111,51 +110,6 @@ def test_a_problem_is_found_on_its_line(checker: Checker) -> None:
 # Functions
 
 
-def test_levels_count_blocks_but_not_an_elif_or_the_cases_of_a_match() -> None:
-    functions = measures("""
-        def chain(x):
-            if x:
-                return 1
-            elif x > 1:
-                return 2
-            else:
-                match x:
-                    case 3:
-                        return 3
-
-        def nest(x):
-            for y in x:
-                if y:
-                    while y:
-                        y -= 1
-                        def inner():
-                            if y:
-                                if y:
-                                    return 1
-    """)
-    assert {name: function.levels for name, function in functions.items()} == {
-        "chain": 3,
-        "nest": 4,
-        "nest.inner": 3,
-    }
-
-
-def test_lines_and_locals_leave_out_parameters_and_comprehensions() -> None:
-    function = measures("""
-        @decorated
-        def f(a, b, *rest, key=None):
-            total = 0
-            squares = [x * x for x in rest]
-            def helper():
-                return total
-            for index, value in enumerate(squares):
-                total += value
-            _, a = helper(), 1
-            return helper
-    """)["f"]
-    assert (function.line, function.lines, function.locals) == (3, 9, 5)
-
-
 def test_a_function_past_a_limit_is_told_the_limit(checker: Checker) -> None:
     many = "".join(f"    x{at} = {at}\n" for at in range(11))
     source = (
@@ -195,11 +149,16 @@ def test_one_assignment_a_line_and_names_in_lower_case(checker: Checker) -> None
     ]
 
 
-def test_what_cannot_be_read_is_said_once(checker: Checker) -> None:
-    for source in (b"x = (\n", b"print 'x'\n", b"# coding: nothing\n", b"x = '\xff'\n"):
-        problems = checker.problems("m.py", source)
-        assert [each.check for each in problems] == ["unreadable"], source
-        assert "\n" not in str(*problems)
+def test_a_line_that_cannot_be_read_is_passed_over(checker: Checker) -> None:
+    good = "def read(path):\n    return path.read_text()\n\n\n" * 5
+    assert found(checker, f"{good}x = = 1\ngetThing = 1\n") == {("mixed-case", 22)}
+    assert found(checker, f"# coding: nothing\n{good}x = '\xff'\n") == set()
+
+
+def test_a_file_that_is_something_else_is_said_once(checker: Checker) -> None:
+    (problem,) = checker.problems("m.py", b"<html>\n<p>It isnt Python.</p>\n</html>\n")
+    said = "most of this cannot be read as python; correct or exclude it"
+    assert str(problem) == f"m.py:1: unreadable: {said}"
 
 
 # Settings
@@ -235,21 +194,32 @@ def checked(
 
 
 def test_a_staged_change_is_held_to_the_style_where_it_adds(project: Project) -> None:
-    kept = "# Kept as PLAN.md says.\ndef long():\n" + PRINTS * 50
+    kept = "# Kept as PLAN.md says.\na = getKept = 1\ndef long():\n" + PRINTS * 50
     project.stage("m.py", kept + "def grows():\n" + PRINTS * 47)
     project.commit("add m")
     project.stage("m.py", "# See NOTES.md.\n" + kept + "def grows():\n" + PRINTS * 50 + DEEP)
     # The pointer the change adds, the function it takes past the limit and the one it adds;
-    # not the pointer and the long function that were there before it.
-    problems = [("m.py", 1, "untracked-file"), ("m.py", 54, "long-function")]
-    problems.append(("m.py", 105, "deep-indentation"))
+    # not the pointer, the assignment, the name and the long function that were there before it.
+    problems = [("m.py", 1, "untracked-file"), ("m.py", 55, "long-function")]
+    problems.append(("m.py", 106, "deep-indentation"))
     assert checked(project, staged=True) == problems
     assert checked(project, "m.py", staged=True) == problems
     assert checked(project, "src/project/cli.py", staged=True) == []
-    assert len(checked(project)) == 5
+    assert len(checked(project)) == 7
     project.commit("change m")
     assert checked(project, staged=True) == []
     assert checked(project, since="HEAD~1") == problems
+
+
+def test_a_change_without_code_does_not_wait_for_the_model_of_english(project: Project) -> None:
+    project.commit("change the parser")
+    project.stage("docs/format.md", "It isnt code.\n")
+    script = (
+        "import sys; from kernel_style_hooks.code_style import main; main(); print(*sys.modules)"
+    )
+    command = [sys.executable, "-c", script, "check", "--staged"]
+    done = subprocess.run(command, cwd=project.folder, capture_output=True, text=True, check=True)
+    assert "pygit2" in done.stdout.split() and "spacy" not in done.stdout.split()
 
 
 def test_a_change_is_read_from_the_index_and_not_from_the_folder(project: Project) -> None:
@@ -316,3 +286,7 @@ def test_a_wrong_use_is_said(project: Project, tmp_path: Path) -> None:
         checked(project, "../outside.py")
     with pytest.raises(UsageError, match=r"missing\.py: No such file"):
         checked(project, "missing.py")
+    with pytest.raises(UsageError, match="these files are in no language of the settings"):
+        checked(project, "docs/format.md")
+    assert checked(project, "docs/format.md", "src/project/cli.py") == []
+    assert checked(project, "docs/format.md", staged=True) == []
