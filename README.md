@@ -222,7 +222,7 @@ value of the wrong type, is an error that says which one it is.
 | `summary-case` | `"lower"`, `"upper"` or `"any"`, which is the default. |
 | `function-lines`, `function-levels`, `function-locals` | The limits of a function: 48, 3 and 10. |
 | `prefixes` | The prefix for paths whose folders do not say it. |
-| `silent` | Names of folders that say nothing, such as `src`, and are left out of a prefix. |
+| `silent` | Names of folders and files that say nothing, such as `src`, and are left out of a prefix. |
 | `kinds` | Words that are a kind of change and no prefix, such as `feat`. |
 | `trailers` | Keys of trailers with no dash in them, such as `Fixes`. |
 | `verbs` | Verbs that a subject may begin with. |

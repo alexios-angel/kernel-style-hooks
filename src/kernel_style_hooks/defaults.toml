@@ -181,10 +181,13 @@ file-extensions = [
 # The prefix of a change
 
 # Names of folders and files that say nothing of what is in them, and so are left out of a
-# prefix: a change to src/parser/index.ts is in "parser".
+# prefix: a change to src/parser/index.ts is in "parser", and so is one to
+# crates/parser/Cargo.toml.
 silent = [
-    "__init__", "__main__", "app", "apps", "crates", "include", "index", "internal", "lib",
-    "libs", "main", "mod", "packages", "pkg", "source", "sources", "src",
+    "__init__", "__main__", "app", "apps", "com", "crates", "include", "index", "internal",
+    "java", "kotlin", "lib", "libs", "main", "mod", "org", "packages", "pkg", "source",
+    "sources", "src",
+    "BUILD", "CMakeLists", "Cargo", "Makefile", "pom",
 ]
 
 # What a prefix may not be, because it is the kind of a change and not the part of the tree it
@@ -207,7 +210,9 @@ prefixes = [
     # .gitignore is in "gitignore", and .pre-commit-config.yaml in "pre-commit".
     { match = '\.(?P<name>[\w-]+?)(?:-config)?(?:\.\w+)*', prefix = "{name}", minor = true },
     { match = '(?:docs?|Documentation)/.*', prefix = "docs" },
-    { match = '(?:pyproject|Cargo)\.toml|package\.json|go\.mod|setup\.(?:py|cfg)|CMakeLists\.txt', prefix = "build" },
+    { match = '(?:pyproject|Cargo)\.toml|package\.json|go\.mod|setup\.(?:py|cfg)', prefix = "build" },
+    { match = 'pom\.xml|settings\.gradle(?:\.kts)?|mvnw.*|gradlew.*', prefix = "build" },
+    { match = 'Makefile|CMakeLists\.txt|CMakePresets\.json|configure\.ac', prefix = "build" },
 ]
 
 # What prose may not say
