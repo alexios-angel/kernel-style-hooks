@@ -48,7 +48,7 @@ You need Python 3.11 to 3.15 and pre-commit 3.2 or newer. Put this in `.pre-comm
 default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/alexios-angel/kernel-style-hooks
-    rev: v1.0.0
+    rev: v1.1.0
     hooks:
       - id: kernel-commit-msg
       - id: kernel-code-style
@@ -71,7 +71,7 @@ pre-commit keeps the two commands to itself. To run them by hand too, install th
 [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io):
 
 ```sh
-uv tool install git+https://github.com/alexios-angel/kernel-style-hooks@v1.0.0
+uv tool install git+https://github.com/alexios-angel/kernel-style-hooks@v1.1.0
 ```
 
 ## What is checked
@@ -173,7 +173,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - env:
           BASE: origin/${{ github.base_ref }}
-          HOOKS: git+https://github.com/alexios-angel/kernel-style-hooks@v1.0.0
+          HOOKS: git+https://github.com/alexios-angel/kernel-style-hooks@v1.1.0
         run: |
           uvx --from "$HOOKS" kernel-commit-msg lint "$BASE..HEAD"
           uvx --from "$HOOKS" kernel-code-style check --since "$BASE"
