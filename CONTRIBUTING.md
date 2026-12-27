@@ -3,23 +3,12 @@
 You need [uv](https://docs.astral.sh/uv/) and git. Then:
 
 ```sh
-uv sync
 uv run pre-commit install
-uv run pytest
+./check
 ```
 
-The tests start git and install the hooks with pre-commit, so they take a few minutes and need the
-network the first time.
-
-Before you open a pull request, run what CI runs:
-
-```sh
-uv run ruff check
-uv run ruff format --check
-uv run ty check
-uv run pytest
-uv run kernel-code-style check
-```
+[`check`](check) is all that CI runs. Its tests start git and install the hooks with pre-commit, so
+they take a few minutes and need the network the first time.
 
 The repository uses its own two hooks, so your commits are held to the style they check: one logical
 change each, a subject with the part of the tree in front, and a body that says why.

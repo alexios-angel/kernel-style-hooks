@@ -36,12 +36,4 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked
-      - run: uv run ruff check
-      - run: uv run ruff format --check
-      - run: uv run ty check
-      - run: uv run pytest
-      - name: Check this repository with its own two hooks
-        run: |
-          uv run kernel-code-style check
-          git rev-list HEAD | xargs uv run kernel-commit-msg lint
+      - run: ./check
