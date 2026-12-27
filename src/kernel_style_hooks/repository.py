@@ -93,7 +93,9 @@ class Change:
     """The change a message describes: that of a commit, or what is staged. What it holds is
     read when it is first asked for, which most messages never need."""
 
-    def __init__(self, repo: pygit2.Repository, settings: Settings, commit: pygit2.Commit | None):
+    def __init__(
+        self, repo: pygit2.Repository, settings: Settings, commit: pygit2.Commit | None
+    ) -> None:
         self.repo = repo
         self.settings = settings
         self.commit = commit

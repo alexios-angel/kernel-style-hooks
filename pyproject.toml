@@ -56,7 +56,10 @@ filterwarnings = ["error"]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
+select = ["ANN", "ARG", "B", "C90", "D100", "D101", "D104", "E", "F", "I", "PTH", "RUF", "SIM", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN", "ARG", "D"]
 
 [tool.ty.terminal]
 error-on-warning = true

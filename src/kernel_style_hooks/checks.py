@@ -216,6 +216,8 @@ class Check(rules.CommitRule):
 
 
 class EmptyMessage(Check):
+    """There is a message."""
+
     id = "empty-message"
 
     def problems(self, draft: Draft) -> Iterator[tuple[int, str]]:

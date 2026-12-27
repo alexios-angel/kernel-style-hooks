@@ -82,6 +82,7 @@ class CodeWords:
     reads it. `words` are code as they stand; `extensions` are those of files' names."""
 
     def __init__(self, nlp: Language, name: str, words: list[str], extensions: list[str]) -> None:
+        del nlp, name  # spaCy gives these to every step
         self.words = frozenset(words)
         self.extensions = frozenset(extensions)
 
