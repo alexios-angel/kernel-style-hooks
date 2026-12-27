@@ -11,7 +11,9 @@ uv run pre-commit install
 they take a few minutes and need the network the first time.
 
 The repository uses its own two hooks, so your commits are held to the style they check: one logical
-change each, a subject with the part of the tree in front, and a body that says why.
+change each, a subject with the part of the tree in front, and a body that says why. A third hook
+asks for a trailer with the AI model that helped to write the commit. Where none did, commit with
+`SKIP=ai-coauthor git commit`.
 
 - **A false alarm** is a bug. Open an issue with the message or the code, and what the hook said.
 - **A new verb, name or rule** belongs in

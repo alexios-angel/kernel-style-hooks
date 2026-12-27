@@ -1,5 +1,6 @@
 # The hooks of this repository, which are its own two and the tools that check its code. They
-# run in the environment that `uv sync` makes.
+# run in the environment that `uv sync` makes. One more asks for the name of the AI model that
+# helped to write a commit. For one that was made without: SKIP=ai-coauthor git commit.
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 repos:
@@ -32,3 +33,7 @@ repos:
         entry: uv run kernel-commit-msg lint --message
         language: system
         stages: [commit-msg]
+  - repo: https://github.com/alexios-angel/ai-coauthor-hook
+    rev: v1.0.0
+    hooks:
+      - id: ai-coauthor
