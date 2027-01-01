@@ -1,13 +1,35 @@
-# kernel-style-hooks
+<h1 align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/banner.png">
+    <img src=".github/banner.gif" width="100%" alt='kernel-style-hooks: Git hooks that read your commit like a strict stranger. "Implemented step 3 of PLAN.md as requested" gets a red "I don&#39;t have your plan". "download: try again when the server is busy" gets "now I get it".'>
+  </picture>
+</h1>
 
-Two [pre-commit](https://pre-commit.com) hooks for better commits and better commit messages, from
-people and from AI coding agents: one checks the message, and one the code, against the style of the
-Linux kernel. The code may be in C, C++, Java, Python or Rust, and a project can
-[add other languages](#other-languages) in its settings.
+**Two git hooks for commits that a stranger can follow, whether a person wrote them or an AI agent.
+One reads the message and one the code, and both say what to do better.**
+
+[![CI](https://github.com/alexios-angel/kernel-style-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/alexios-angel/kernel-style-hooks/actions/workflows/ci.yml)
+[![Python 3.11 to 3.15](https://img.shields.io/badge/Python-3.11%20to%203.15-blue)](#install)
+[![pre-commit](https://img.shields.io/badge/pre--commit-hooks-blue)](https://pre-commit.com)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+A hook is a program that git starts before it takes a commit. These two go by the rules of the Linux
+kernel, and [one small file](#install) switches them on.
+
+What would they say about your own last ten commits? You can ask them in any repository. It takes
+[uv](https://docs.astral.sh/uv/) and one command, and nothing in the repository changes:
+
+```sh
+uvx --python 3.13 --from git+https://github.com/alexios-angel/kernel-style-hooks@v1.1.0 \
+  kernel-commit-msg lint HEAD~10..HEAD
+```
+
+In this repository the answer is `commits checked: 10, with problems: 0`. Don't worry if yours is
+longer: each line of it says what to write instead.
 
 ## Before and after
 
-An agent has worked from a plan and a conversation, and commits with this message:
+An AI agent has worked from a plan and a chat. It commits with this message:
 
 ```text
 Implemented step 3 of PLAN.md as requested
@@ -15,8 +37,7 @@ Implemented step 3 of PLAN.md as requested
 This commit adds a retry loop to the download function, per your feedback, so that it doesnt fail when the server is busy.
 ```
 
-The hook refuses it. Each line says where a problem is, which check found it, what is wrong, and
-what to write instead:
+The hook sends it back. Each line says where, which check, what is wrong, and what to write instead:
 
 ```text
 1: chat-leftover: "as requested" is left over from a conversation the reader was not in; say what was wanted, and why
@@ -30,7 +51,7 @@ what to write instead:
 3: this-commit: "This commit adds" describes the commit; tell the code what to do, as in "add x", not "this commit adds x"
 ```
 
-The agent, or a person, reads the list and writes what a stranger needs to know. This passes:
+The agent reads the list, as a person would, and writes what a stranger needs to know. This passes:
 
 ```text
 download: try again when the server is busy
@@ -40,39 +61,101 @@ is mostly back within seconds. Try three times, and wait twice as long
 after each answer.
 ```
 
+## Why you may like them
+
+- **They say what to write, not only what is wrong.** So an agent can mend its commit alone, and you
+  don't have to explain the same thing twice.
+- **They leave your old code alone.** Only what a commit adds is checked. You can begin today, in a
+  project of any age.
+- **They work on your computer, and ask no AI service.** The rules are lists that you can read, and a
+  small model of English finds the verbs. The same message gets the same answer every time.
+- **They know more than one language.** The code may be in C, C++, Java, Python or Rust, and you can
+  [add others](#other-languages). Messages are checked in any repository.
+- **They need no settings,** and nearly everything [can be set](#configuration).
+
+They check how a commit is written. Whether it is right, they can't know.
+
+**Contents:** [Install](#install) | [With AI agents](#use-with-ai-coding-agents) |
+[When you don't agree](#when-you-dont-agree) | [What is checked](#what-is-checked) |
+[In CI](#use-in-ci) | [Configuration](#configuration) | [Limits](#limits) |
+[Contributing](#contributing)
+
 ## Install
 
-You need Python 3.11 to 3.15 and pre-commit 3.2 or newer. Put this in `.pre-commit-config.yaml`:
+The hooks are run by [pre-commit](https://pre-commit.com), version 3.2 or newer, with Python 3.11 to
+3.15. If you don't have it yet: `uv tool install pre-commit`, or `pipx install pre-commit`.
 
-```yaml
-default_install_hook_types: [pre-commit, commit-msg]
-repos:
-  - repo: https://github.com/alexios-angel/kernel-style-hooks
-    rev: v1.1.0
-    hooks:
-      - id: kernel-commit-msg
-      - id: kernel-code-style
-```
+1. Put this into a file `.pre-commit-config.yaml` at the top of your repository:
 
-Then run:
+   ```yaml
+   default_install_hook_types: [pre-commit, commit-msg]
+   repos:
+     - repo: https://github.com/alexios-angel/kernel-style-hooks
+       rev: v1.1.0
+       hooks:
+         - id: kernel-commit-msg
+         - id: kernel-code-style
+   ```
 
-```sh
-pre-commit install
-```
+2. Run this, once in each clone:
 
-The first line of the file makes this command install the `commit-msg` hook too, which it does not
-do by itself. In a repository that uses pre-commit already, add that line and run the command again.
+   ```sh
+   pre-commit install
+   ```
 
-`kernel-commit-msg` works in a repository of any language. `kernel-code-style` reads C, C++, Java,
-Python and Rust, and each language that you add; it passes over all other files. Each hook works
-without the other.
+That is all. Your next commit is checked. It takes longer than the ones after it, because pre-commit
+fetches the hooks first.
+
+If you have such a file already, add its first line too, and run the command again. Without that line,
+pre-commit installs no hook for messages. Each of the two hooks also works without the other.
 
 pre-commit keeps the two commands to itself. To run them by hand too, install them with
 [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io):
 
 ```sh
-uv tool install git+https://github.com/alexios-angel/kernel-style-hooks@v1.1.0
+uv tool install --python 3.13 git+https://github.com/alexios-angel/kernel-style-hooks@v1.1.0
 ```
+
+## Use with AI coding agents
+
+An agent sees the list like any other error, and can act on each line. Tell it to, in `AGENTS.md`
+or `CLAUDE.md`:
+
+```markdown
+## Commits
+
+- Hooks check each commit against the style of the Linux kernel. When a commit is refused, read
+  every line of the list, fix the message or the code, and commit again. Never use `--no-verify`.
+- Write for a reader who has this repository and nothing else. Name no step of a plan, no file
+  that git does not track, and nothing that was said in the conversation.
+- Say why the change is made, and then what it does, as an order to the code: "add x".
+- One logical change to a commit. Do not add a `Signed-off-by` line.
+```
+
+Where the commands are installed by hand, an agent can also put a draft in a file and run
+`kernel-commit-msg fix <file>`. It prints the draft with what needs no judgement put right, and
+lists the rest.
+
+The kernel has a page of its own on [AI coding assistants][ai]. It holds them to the same process as
+everybody else, does not let them add `Signed-off-by`, and leaves the review and the responsibility
+to the person who submits the work. These hooks do not do that part for you: they check how a commit
+is written, not whether it is right.
+
+## When you don't agree
+
+| What happens | What helps |
+| --- | --- |
+| A good verb is refused: `the summary does not begin with a verb` | Add it to [`verbs`](#configuration). |
+| `"feat" is a kind of change, not a part of the tree` | The kernel puts the part of the tree there. To keep [Conventional Commits](https://www.conventionalcommits.org) such as `feat: ...`, put `subject-prefix` into `disable`. The other checks still work. |
+| `there is no body; say why the change is made` | A message of one line doesn't say why. If your project wants such commits, put `body-missing` into `disable`. |
+| A name or a word of your project is refused | Look at `names`, `code-words`, `allowed-names` and `exempt` in the [configuration](#configuration). |
+| A commit has to go through now | `SKIP=kernel-commit-msg git commit`, or `SKIP=kernel-code-style git commit` |
+| Messages aren't checked at all | The line `default_install_hook_types` is missing, or `pre-commit install` hasn't run since it came. |
+| `requires a different Python` | pre-commit runs hooks with its own Python. Add `language_version: python3.13` to both hooks, with a version that you have. |
+| `pre-commit run --all-files` finds nothing in the code | The hook looks at what is staged. Run `kernel-code-style check` for all files. |
+
+A false alarm is a bug. Please [open an issue](https://github.com/alexios-angel/kernel-style-hooks/issues)
+with the message or the code, and with what the hook said.
 
 ## What is checked
 
@@ -126,31 +209,6 @@ are the same for every language, but for the two that say so.
 | `modeline` | No settings of an editor in comments. |
 | `section-number`, `untracked-file`, `chat-leftover` | As in a message, for comments and docstrings. |
 | `unreadable` | Most of the file can be read as what its name says it is. Not for C and C++, where macros hide much of a file. |
-
-## Use with AI coding agents
-
-An agent sees the list like any other error, and can act on each line. Tell it to, in `AGENTS.md`
-or `CLAUDE.md`:
-
-```markdown
-## Commits
-
-- Hooks check each commit against the style of the Linux kernel. When a commit is refused, read
-  every line of the list, fix the message or the code, and commit again. Never use `--no-verify`.
-- Write for a reader who has this repository and nothing else. Name no step of a plan, no file
-  that git does not track, and nothing that was said in the conversation.
-- Say why the change is made, and then what it does, as an order to the code: "add x".
-- One logical change to a commit. Do not add a `Signed-off-by` line.
-```
-
-Where the commands are installed by hand, an agent can also put a draft in a file and run
-`kernel-commit-msg fix <file>`. It prints the draft with what needs no judgement put right, and
-lists the rest.
-
-The kernel has a page of its own on [AI coding assistants][ai]. It holds them to the same process as
-everybody else, does not let them add `Signed-off-by`, and leaves the review and the responsibility
-to the person who submits the work. These hooks do not do that part for you: they check how a commit
-is written, not whether it is right.
 
 ## Use in CI
 
@@ -284,37 +342,35 @@ A table with the name of a built-in language changes that one: `files = ["*.pyi"
 ## Limits
 
 - The hooks read English. A small model of the language looks for the verb of a subject, and it is
-  wrong at times. Of 10,993 commit messages of the kernel, 91% passed as they were. Most of the
-  others were too long somewhere. When a good verb is refused, add it to `verbs`.
-- A message of one line is refused, since it does not say why. Put `body-missing` in `disable` if
-  your project wants such commits.
-- [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`) are refused, since the
-  kernel puts the part of the tree there. Put `subject-prefix` in `disable` to keep them, and the
-  other checks still work.
+  wrong at times. Of the 10,832 commit messages between Linux 6.17 and 6.18, 84% passed as they
+  were. More than half of the others were too long somewhere.
 - Code is read without a compiler, so a macro is not expanded, and syntax that is newer than the
   grammar is not known. What cannot be read is passed over, and the rest is checked. Of the
   functions with six lines or more in 4,800 files of well-known projects, about 97% in C, C++ and
   Rust were measured, and all in Java.
-- pre-commit downloads about 72 MB once, most of it for spaCy, and keeps 270 MB on the disk. After
-  that the hooks need no network. Each takes about a second, and `kernel-code-style` a fifth of that
-  for a commit without code. These numbers are from Linux with Python 3.13.
-- pre-commit runs hooks with its own Python. If that is older than 3.11, add
-  `language_version: python3.13` to both hooks, with a version you have.
+- pre-commit downloads about 70 MB once, most of it for spaCy, and keeps about 280 MB on the disk.
+  After that the hooks need no network. The one for messages takes about a second, and the one for
+  code a third of that when a commit has no code in it. These numbers are from Linux with Python 3.13.
 - All that the hooks use has ready-made packages for Linux with glibc, macOS and Windows, on Intel
   and on ARM processors.
 - A repository in git's SHA-256 format cannot be read, because libgit2 does not support it. The
   hooks say so and refuse the commit.
-- `pre-commit run --all-files` finds nothing with `kernel-code-style`, which looks at what is
-  staged. Run `kernel-code-style check` for all files.
 
-## Credits and licence
+## Contributing
+
+`./check` runs all that CI runs, and needs [uv](https://docs.astral.sh/uv/) and git.
+[CONTRIBUTING.md](CONTRIBUTING.md) says where a verb, a rule, a language or a check belongs, and
+[CHANGELOG.md](CHANGELOG.md) what each version brought.
+
+## Credits and license
+
+The rules come from two documents of the kernel, [Submitting patches][patches] and [Coding
+style][style]. They are under the GPL-2.0, so the hooks follow them in their own words and hold no
+copy of them. This project is not affiliated with the Linux kernel project or the Linux Foundation.
 
 The checks run on [gitlint](https://jorisroovers.com/gitlint/), [spaCy](https://spacy.io) and its
 model `en_core_web_sm`, [tree-sitter](https://tree-sitter.github.io) and its grammars,
 [pygit2](https://www.pygit2.org) and [Pydantic](https://pydantic.dev).
-
-This project is not affiliated with the Linux kernel project or the Linux Foundation. It follows
-their documents, which are under the GPL-2.0, in its own words and holds no copy of them.
 
 [MIT](LICENSE), © 2026 Alexios Angel.
 
